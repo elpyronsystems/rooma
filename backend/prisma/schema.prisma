@@ -52,6 +52,7 @@ enum PaymentProvider {
   paypal
   bank
   stripe
+  paystack
 }
 
 enum PaymentStatus {

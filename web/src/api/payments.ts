@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 
-export type PaymentProvider = "mtn_momo" | "telecel_cash" | "bank";
+export type PaymentProvider = "mtn_momo" | "telecel_cash" | "bank" | "paystack";
 export type PaymentStatus = "pending" | "successful" | "failed" | "refunded";
 
 export interface Payment {
@@ -36,6 +36,7 @@ export interface InitiatePaymentResponse {
   paymentId: string;
   reference: string;
   requiresPolling?: boolean;
+  authorizationUrl?: string;
   requiresManualTransfer?: boolean;
   instructions?: ManualTransferInstructions;
 }

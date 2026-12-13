@@ -1,10 +1,10 @@
 const mtnMomoAdapter = require("./mtnMomoAdapter");
 const telecelCashAdapter = require("./telecelCashAdapter");
 const bankAdapter = require("./bankAdapter");
+const paystackAdapter = require("./paystackAdapter");
 
-// Direct integrations, one per network — matches how people in Ghana
-// actually expect to pay, and avoids running everything through a
-// single aggregator. Each adapter shares the same shape (isConfigured,
+// Direct integrations, one per network (MTN, Telecel, bank), plus
+// Paystack as an aggregator for cards and any mobile money network. Each adapter shares the same shape (isConfigured,
 // isDisbursementConfigured, initiatePayment, verifyPayment, disburse,
 // verifyDisbursement), so payments.controller.js never needs to know
 // which network it's actually talking to.
@@ -12,6 +12,7 @@ const ADAPTERS = {
   mtn_momo: mtnMomoAdapter,
   telecel_cash: telecelCashAdapter,
   bank: bankAdapter,
+  paystack: paystackAdapter, // aggregator (card + all mobile money) via hosted checkout
 };
 
 function notImplementedError(provider) {

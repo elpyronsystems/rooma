@@ -3,7 +3,7 @@ const prisma = require("../config/prisma");
 const { computeFees } = require("../config/payments");
 const { getAdapter } = require("../payments/adapters");
 
-const VALID_PROVIDERS = ["mtn_momo", "telecel_cash", "bank"];
+const VALID_PROVIDERS = ["mtn_momo", "telecel_cash", "bank", "paystack"];
 
 /**
  * Looks up the owner's payout settings for a listing and attempts to
@@ -120,6 +120,9 @@ async function initiatePayment(req, res, next) {
         currency: booking.currency,
         phoneNumber,
         reference,
+        // Paystack requires an email; phone-only accounts get a placeholder.
+        email: booking.user?.email || `user-${booking.userId}@mail.elpi.dev`,
+        callbackUrl: `${process.env.FRONTEND_URL || ""}/payments`,
         note: `Rooma booking payment — ${booking.listing?.title ?? "listing"}`,
       });
 
@@ -140,6 +143,14 @@ async function initiatePayment(req, res, next) {
             platformAccountName: platformSettings?.payoutBankAccountName,
             currency: booking.currency,
           },
+        });
+      }
+
+      if (result.authorizationUrl) {
+        return res.status(201).json({
+          paymentId: payment.id,
+          reference: result.reference,
+          authorizationUrl: result.authorizationUrl,
         });
       }
 
@@ -190,7 +201,10 @@ async function verifyPaymentByReference(req, res, next) {
       return res.json(payment);
     }
 
-    const verification = await adapter.verifyPayment(payment.providerReference);
+    const verification = await adapter.verifyPayment(payment.providerReference, {
+      amount: parseFloat(payment.amount),
+      currency: payment.currency,
+    });
 
     if (verification.success) {
       const updated = await prisma.payment.update({

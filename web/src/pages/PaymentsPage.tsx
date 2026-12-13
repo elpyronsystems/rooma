@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { BookingStatusBadge } from "../components/BookingStatusBadge";
 import { useAuth } from "../context/AuthContext";
@@ -24,6 +24,7 @@ function formatDate(dateStr?: string): string | null {
 const PROVIDER_OPTIONS: { value: PaymentProvider; label: string }[] = [
   { value: "mtn_momo", label: "MTN Mobile Money" },
   { value: "telecel_cash", label: "Telecel Cash" },
+  { value: "paystack", label: "Card or any Mobile Money (Paystack)" },
   { value: "bank", label: "Bank Transfer" },
 ];
 
@@ -47,6 +48,35 @@ export function PaymentsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const pollTimer = useRef<number | null>(null);
+  const [searchParams] = useSearchParams();
+  const returnedReference = searchParams.get("reference");
+  const [returnStatus, setReturnStatus] = useState<"checking" | "success" | "failed" | "pending" | null>(null);
+
+  // Paystack sends the seeker back here with ?reference=... after checkout.
+  useEffect(() => {
+    if (!returnedReference || !user) return;
+    let cancelled = false;
+    let attempts = 0;
+    setReturnStatus("checking");
+    const check = async () => {
+      attempts += 1;
+      try {
+        const payment = await verifyPayment(returnedReference);
+        if (cancelled) return;
+        if (payment.status === "successful") return setReturnStatus("success");
+        if (payment.status === "failed") return setReturnStatus("failed");
+      } catch {
+        // try again below
+      }
+      if (cancelled) return;
+      if (attempts < 5) window.setTimeout(check, 3000);
+      else setReturnStatus("pending");
+    };
+    check();
+    return () => {
+      cancelled = true;
+    };
+  }, [returnedReference, user]);
 
   useEffect(() => {
     if (!user) {
@@ -122,6 +152,8 @@ export function PaymentsPage() {
 
       if (result.requiresManualTransfer && result.instructions) {
         setPanelState({ stage: "manual", instructions: result.instructions });
+      } else if (result.authorizationUrl) {
+        window.location.href = result.authorizationUrl;
       } else if (result.requiresPolling) {
         startPolling(result.reference);
       }
@@ -145,6 +177,15 @@ export function PaymentsPage() {
       </section>
 
       <div className="bookings-list-page">
+        {returnStatus && (
+          <p className={`category-status${returnStatus === "failed" ? " category-status--error" : ""}`}>
+            {returnStatus === "checking" && "Confirming your payment…"}
+            {returnStatus === "success" && "Payment received. You're all set!"}
+            {returnStatus === "failed" && "This payment didn't go through. You can try again below."}
+            {returnStatus === "pending" && "We haven't received confirmation yet. Refresh this page in a minute."}
+          </p>
+        )}
+
         {!user && (
           <p className="category-status">
             Log in to see your payments.{" "}
