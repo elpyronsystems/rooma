@@ -7,57 +7,103 @@ import { ApiError } from "./apiError";
 // or as a build-time environment variable in production.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000/api";
 
-const ACCESS_TOKEN_KEY = "rooma_access_token";
-const REFRESH_TOKEN_KEY = "rooma_refresh_token";
+// Security model:
+// - The access token (valid 15 minutes) lives only in memory, never in
+//   localStorage, so an injected script can't lift it from storage.
+// - The refresh token is an httpOnly cookie set by the API. Page scripts
+//   can't read it at all; the browser just sends it to /api/auth/*.
+// - After a page reload the app asks /auth/refresh for a new access token.
+let accessToken: string | null = null;
 
-export function saveTokens(accessToken: string, refreshToken: string) {
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+// Remove tokens left in storage by older versions of the site.
+try {
+  localStorage.removeItem("rooma_access_token");
+  localStorage.removeItem("rooma_refresh_token");
+} catch {
+  // Storage blocked: nothing to clean up.
+}
+
+// Sent on every request: the API requires it on cookie-authenticated
+// endpoints as a cross-site request forgery guard.
+const CSRF_HEADER = { "X-Requested-With": "rooma" };
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
 }
 
 export function getAccessToken(): string | null {
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
-}
-
-function getRefreshToken(): string | null {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return accessToken;
 }
 
 export function clearTokens() {
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  accessToken = null;
 }
 
-// If several requests hit a 401 around the same time (e.g. a page that
-// fires multiple API calls on mount), they should all wait on a single
-// in-flight refresh rather than each independently hitting /auth/refresh.
-let refreshPromise: Promise<boolean> | null = null;
+export interface SessionPayload<U> {
+  accessToken: string;
+  user: U;
+}
 
-async function attemptRefresh(): Promise<boolean> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
+// If several requests hit a 401 around the same time, they all wait on a
+// single in-flight refresh.
+let refreshPromise: Promise<SessionPayload<unknown> | null> | null = null;
 
+/**
+ * Gets a fresh access token using the refresh cookie. Resolves with the
+ * session (token + user) or null when the user isn't signed in.
+ */
+export function refreshSession<U>(): Promise<SessionPayload<U> | null> {
   if (!refreshPromise) {
     refreshPromise = fetch(`${BASE_URL}/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
+      credentials: "include",
+      headers: CSRF_HEADER,
     })
       .then(async (res) => {
-        if (!res.ok) return false;
+        if (!res.ok) return null;
         const data = await res.json().catch(() => null);
-        if (!data?.accessToken || !data?.refreshToken) return false;
-        saveTokens(data.accessToken, data.refreshToken);
-        return true;
+        if (!data?.accessToken) return null;
+        accessToken = data.accessToken;
+        return data as SessionPayload<unknown>;
       })
-      .catch(() => false)
+      .catch(() => null)
       .finally(() => {
         refreshPromise = null;
       });
   }
-
-  return refreshPromise;
+  return refreshPromise as Promise<SessionPayload<U> | null>;
 }
+
+/** Ends this device's session on the server and forgets the token. */
+export async function serverLogout(): Promise<void> {
+  const token = accessToken;
+  accessToken = null;
+  await fetch(`${BASE_URL}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+    headers: { ...CSRF_HEADER, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  }).catch(() => undefined);
+}
+
+/** Headers for hand-built fetches (file uploads). */
+export function authHeaders(): Record<string, string> {
+  return { ...CSRF_HEADER, ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) };
+}
+
+/**
+ * fetch() for hand-built requests (file uploads) with the same auth and
+ * one silent retry after refreshing an expired access token.
+ */
+export async function authedFetch(path: string, init: RequestInit): Promise<Response> {
+  const send = () => fetch(`${BASE_URL}${path}`, { ...init, headers: authHeaders(), credentials: "include" });
+  let response = await send();
+  if (response.status === 401 && (await refreshSession())) {
+    response = await send();
+  }
+  return response;
+}
+
+export { BASE_URL };
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
@@ -69,14 +115,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const { method = "GET", body, withAuth = true } = options;
 
   async function doFetch(): Promise<Response> {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (withAuth) {
-      const token = getAccessToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+    const headers: Record<string, string> = { "Content-Type": "application/json", ...CSRF_HEADER };
+    if (withAuth && accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
     }
     return fetch(`${BASE_URL}${path}`, {
       method,
       headers,
+      credentials: "include",
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   }
@@ -86,8 +132,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   // A 401 on an authenticated request usually means the access token
   // expired — try a silent refresh once and replay the request, rather
   // than immediately forcing the user back to the login page.
-  if (response.status === 401 && withAuth && getRefreshToken()) {
-    const refreshed = await attemptRefresh();
+  if (response.status === 401 && withAuth) {
+    const refreshed = await refreshSession();
     if (refreshed) {
       response = await doFetch();
     } else {

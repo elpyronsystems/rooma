@@ -1,6 +1,7 @@
 const prisma = require("../config/prisma");
 const { attachSignedUrlsToListings, getSignedMediaUrl } = require("../utils/mediaUrls");
 const { recordAudit } = require("../utils/audit");
+const { revokeAllSessions } = require("../utils/sessions");
 
 const USER_SELECT = {
   id: true,
@@ -62,6 +63,12 @@ async function updateUser(req, res, next) {
       },
       select: USER_SELECT,
     });
+
+    // Suspension or a role change ends the user's existing sessions, so
+    // they can't keep acting with their old access.
+    if (isSuspended === true || (role !== undefined && role !== target.role)) {
+      await revokeAllSessions(id, isSuspended === true ? "suspended" : "role_changed");
+    }
 
     await recordAudit({
       actorId: req.user.id,

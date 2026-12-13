@@ -31,6 +31,9 @@ import { AdminSupportPage } from "./pages/AdminSupportPage";
 import { AdminAccessPage } from "./pages/AdminAccessPage";
 import { AdminDocumentsPage } from "./pages/AdminDocumentsPage";
 import { AdminAnalyticsPage } from "./pages/AdminAnalyticsPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { AccountSecurityPage } from "./pages/AccountSecurityPage";
 
 export function App() {
   return (
@@ -41,6 +44,9 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/verify" element={<OtpVerificationPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/account/security" element={<AccountSecurityPage />} />
           <Route path="/hotels" element={<HotelsPage />} />
           <Route path="/properties" element={<PropertiesPage />} />
           <Route path="/hostels" element={<HostelsListingPage />} />

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
+import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { getPlatformPayoutSettings, updatePlatformPayoutSettings, type PayoutSettings } from "../api/payout";
 import { ApiError } from "../api/apiError";
@@ -49,6 +50,8 @@ export function AdminPayoutSettingsPage() {
     };
   }, [user]);
 
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
@@ -61,7 +64,9 @@ export function AdminPayoutSettingsPage() {
         payoutBankName,
         payoutBankAccountNumber,
         payoutBankAccountName,
+        currentPassword: confirmPassword,
       });
+      setConfirmPassword("");
       setSavedMessage("Saved — this is where Rooma's 5% commission will be sent.");
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
@@ -150,6 +155,14 @@ export function AdminPayoutSettingsPage() {
                 </div>
               </>
             )}
+          </div>
+
+          <div className="field" style={{ marginTop: "1rem" }}>
+            <label htmlFor="confirmPassword">Your current password</label>
+            <PasswordField id="confirmPassword" value={confirmPassword} onChange={setConfirmPassword} />
+            <span className="field__hint">
+              Needed to change where money is paid out. Signed in with Google or Microsoft? Leave it empty.
+            </span>
           </div>
 
           {formError && <div className="form-error">{formError}</div>}

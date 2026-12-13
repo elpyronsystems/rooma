@@ -1,7 +1,9 @@
+const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const cookieParser = require("cookie-parser");
 
 const authRoutes = require("./routes/auth.routes");
 const listingsRoutes = require("./routes/listings.routes");
@@ -16,22 +18,62 @@ const adminRoutes = require("./routes/admin.routes");
 const paymentsRoutes = require("./routes/payments.routes");
 const payoutRoutes = require("./routes/payout.routes");
 const errorHandler = require("./middleware/errorHandler");
+const { apiLimiter } = require("./middleware/rateLimit");
 const buildCorsOptions = require("./config/cors");
 
 const app = express();
 
-if (!process.env.ALLOWED_ORIGINS && process.env.NODE_ENV === "production") {
-  console.warn(
-    "WARNING: ALLOWED_ORIGINS is not set in production — CORS will allow all origins. Set it in .env to your real frontend domain(s)."
-  );
-}
+app.disable("x-powered-by");
 
-app.use(helmet());
+// Number of proxies in front of the app whose X-Forwarded-For we trust:
+// 1 = Beanstalk's nginx (default), 2 = CloudFront + nginx. Getting this
+// right is what makes rate limits and audit logs see the real client IP
+// instead of the proxy's, without letting clients spoof their IP.
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
+
+// Correlates a request across logs; returned to the client so support
+// can look up a specific failure.
+app.use((req, res, next) => {
+  const incoming = req.get("x-request-id");
+  req.id = incoming && /^[\w-]{8,64}$/.test(incoming) ? incoming : crypto.randomUUID();
+  res.set("X-Request-Id", req.id);
+  next();
+});
+
+// The API only ever returns JSON, so the strictest possible policy.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"] },
+    },
+    strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true },
+    referrerPolicy: { policy: "no-referrer" },
+    crossOriginResourcePolicy: { policy: "same-site" },
+  })
+);
 app.use(cors(buildCorsOptions()));
-app.use(express.json());
-app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+app.use(express.json({ limit: "100kb" }));
+app.use(cookieParser());
+
+morgan.token("id", (req) => req.id);
+app.use(
+  morgan(
+    process.env.NODE_ENV === "production"
+      ? ':id :remote-addr ":method :url HTTP/:http-version" :status :res[content-length] :response-time ms ":user-agent"'
+      : "dev"
+  )
+);
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
+
+// Responses carry personal data and tokens: never let browsers or proxies
+// cache them.
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use("/api", apiLimiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/listings", listingsRoutes);

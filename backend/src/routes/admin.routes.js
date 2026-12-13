@@ -11,9 +11,11 @@ const {
   getAnalytics,
 } = require("../controllers/admin.controller");
 const { getPlatformPayoutSettings, updatePlatformPayoutSettings } = require("../controllers/payout.controller");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, requireReauth } = require("../middleware/auth");
+const { passwordLimiter } = require("../middleware/rateLimit");
 const validate = require("../middleware/validate");
 const { payoutSettingsSchema } = require("../validators/payout.validators");
+const { adminUpdateUserSchema } = require("../validators/admin.validators");
 
 const router = express.Router();
 
@@ -21,7 +23,7 @@ const router = express.Router();
 router.use(requireAuth, requireRole("admin"));
 
 router.get("/users", getUsers);
-router.patch("/users/:id", updateUser);
+router.patch("/users/:id", validate(adminUpdateUserSchema), updateUser);
 router.delete("/users/:id", deleteUser);
 
 router.get("/listings", getAdminListings);
@@ -35,6 +37,6 @@ router.patch("/documents/:id", updateDocument);
 router.get("/analytics", getAnalytics);
 
 router.get("/payout-settings", getPlatformPayoutSettings);
-router.patch("/payout-settings", validate(payoutSettingsSchema), updatePlatformPayoutSettings);
+router.patch("/payout-settings", passwordLimiter, requireReauth, validate(payoutSettingsSchema), updatePlatformPayoutSettings);
 
 module.exports = router;

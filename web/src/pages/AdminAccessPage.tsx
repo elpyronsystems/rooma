@@ -5,21 +5,19 @@ import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { adminSignup } from "../api/auth";
 import { ApiError } from "../api/apiError";
+import { passwordProblem } from "../utils/passwordRules";
 import "./AuthForms.css";
 
-// This is a UI convenience gate only — it's compiled into the public
-// bundle, so it isn't a secret once the site ships. Real enforcement
-// happens server-side: /auth/admin-signup independently checks
-// ADMIN_ACCESS_CODE before ever creating an admin-role account.
-const ADMIN_ACCESS_CODE = "rooma-elpi-1";
+// No access code lives in this file any more: anything shipped to the
+// browser is public. The server checks the code on admin signup, and admin
+// self-signup is switched off unless the server explicitly enables it.
 
 export function AdminAccessPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [step, setStep] = useState<"gate" | "login" | "signup">("gate");
+  const [step, setStep] = useState<"login" | "signup">("login");
   const [codeInput, setCodeInput] = useState("");
-  const [gateError, setGateError] = useState<string | null>(null);
 
   // Login fields
   const [identifier, setIdentifier] = useState("");
@@ -34,16 +32,6 @@ export function AdminAccessPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  function handleGateSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (codeInput.trim() === ADMIN_ACCESS_CODE) {
-      setGateError(null);
-      setStep("login");
-    } else {
-      setGateError("Invalid access code.");
-    }
-  }
 
   async function handleLoginSubmit(event: FormEvent) {
     event.preventDefault();
@@ -71,7 +59,9 @@ export function AdminAccessPage() {
     const errors: Record<string, string> = {};
     if (fullName.trim().length < 2) errors.fullName = "Enter your full name";
     if (!/^0\d{9}$/.test(phoneNumber.trim())) errors.phoneNumber = "Enter a valid 10-digit number, e.g. 0244000000";
-    if (signupPassword.length < 8) errors.password = "Password must be at least 8 characters";
+    const pwProblem = passwordProblem(signupPassword);
+    if (pwProblem) errors.password = pwProblem;
+    if (!codeInput.trim()) errors.accessCode = "Enter the admin access code";
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -84,7 +74,7 @@ export function AdminAccessPage() {
         phoneNumber: phoneNumber.trim(),
         password: signupPassword,
         email: email.trim() || undefined,
-        accessCode: ADMIN_ACCESS_CODE,
+        accessCode: codeInput.trim(),
       });
       navigate("/verify", { state: { userId, phoneNumber: phoneNumber.trim() } });
     } catch (err) {
@@ -96,34 +86,7 @@ export function AdminAccessPage() {
 
   return (
     <AuthLayout>
-      {step === "gate" && (
-        <form className="auth-form" onSubmit={handleGateSubmit}>
-          <h2>Admin Access</h2>
-          <p className="auth-form__intro">Enter the admin access code to continue.</p>
-
-          <div className="auth-form__fields">
-            <div className="field">
-              <label htmlFor="accessCode">Access code</label>
-              <input
-                id="accessCode"
-                type="password"
-                value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value)}
-                required
-                autoFocus
-              />
-            </div>
-          </div>
-
-          {gateError && <div className="form-error">{gateError}</div>}
-
-          <button className="btn-primary" type="submit">
-            Continue
-          </button>
-        </form>
-      )}
-
-      {step !== "gate" && (
+      {(
         <form className="auth-form" onSubmit={step === "login" ? handleLoginSubmit : handleSignupSubmit}>
           <h2>{step === "login" ? "Admin Login" : "Create Admin Account"}</h2>
           <p className="auth-form__intro">
@@ -161,6 +124,18 @@ export function AdminAccessPage() {
                 <label htmlFor="signupPassword">Password</label>
                 <PasswordField id="signupPassword" value={signupPassword} onChange={setSignupPassword} required />
                 {fieldErrors.password && <span className="field__error">{fieldErrors.password}</span>}
+              </div>
+              <div className="field">
+                <label htmlFor="accessCode">Admin access code</label>
+                <input
+                  id="accessCode"
+                  type="password"
+                  autoComplete="off"
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value)}
+                  required
+                />
+                {fieldErrors.accessCode && <span className="field__error">{fieldErrors.accessCode}</span>}
               </div>
             </div>
           )}

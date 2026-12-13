@@ -1,16 +1,28 @@
 const express = require("express");
-const { signup, adminSignup, verifyOtp, login, refresh, oauthLogin } = require("../controllers/auth.controller");
+const c = require("../controllers/auth.controller");
 const validate = require("../middleware/validate");
-const { signupSchema, adminSignupSchema, verifyOtpSchema, loginSchema } = require("../validators/auth.validators");
-const { otpLimiter, loginLimiter, signupLimiter } = require("../middleware/rateLimit");
+const { requireAuth, requireCsrfHeader } = require("../middleware/auth");
+const v = require("../validators/auth.validators");
+const rl = require("../middleware/rateLimit");
 
 const router = express.Router();
 
-router.post("/signup", signupLimiter, validate(signupSchema), signup);
-router.post("/admin-signup", signupLimiter, validate(adminSignupSchema), adminSignup);
-router.post("/verify-otp", otpLimiter, validate(verifyOtpSchema), verifyOtp);
-router.post("/login", loginLimiter, validate(loginSchema), login);
-router.post("/oauth", loginLimiter, oauthLogin);
-router.post("/refresh", refresh);
+router.post("/signup", rl.signupLimiter, validate(v.signupSchema), c.signup);
+router.post("/admin-signup", rl.signupLimiter, validate(v.adminSignupSchema), c.adminSignup);
+router.post("/verify-otp", rl.otpLimiter, validate(v.verifyOtpSchema), c.verifyOtp);
+router.post("/login", rl.loginLimiter, validate(v.loginSchema), c.login);
+router.post("/oauth", rl.loginLimiter, validate(v.oauthSchema), c.oauthLogin);
+
+// Cookie-based: need the CSRF header.
+router.post("/refresh", rl.refreshLimiter, requireCsrfHeader, c.refresh);
+router.post("/logout", requireCsrfHeader, c.logout);
+
+router.post("/logout-all", requireAuth, c.logoutAll);
+router.get("/me", requireAuth, c.me);
+router.get("/sessions", requireAuth, c.listSessions);
+router.delete("/sessions/:id", requireAuth, c.deleteSession);
+router.post("/change-password", rl.passwordLimiter, requireAuth, validate(v.changePasswordSchema), c.changePassword);
+router.post("/forgot-password", rl.forgotPasswordLimiter, validate(v.forgotPasswordSchema), c.forgotPassword);
+router.post("/reset-password", rl.passwordLimiter, validate(v.resetPasswordSchema), c.resetPassword);
 
 module.exports = router;

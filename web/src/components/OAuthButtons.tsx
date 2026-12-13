@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/apiError";
+import { safeRedirect } from "../utils/safeRedirect";
 import "./OAuthButtons.css";
+
 
 // Loaded at build time — leave blank in .env to hide that provider's
 // button entirely rather than show one that can't work yet.
@@ -37,7 +39,7 @@ export function OAuthButtons({ redirectTo }: OAuthButtonsProps) {
   const [error, setError] = useState<string | null>(null);
   const [msLoading, setMsLoading] = useState(false);
 
-  const target = redirectTo ?? (location.state as { redirectTo?: string } | null)?.redirectTo ?? "/";
+  const target = safeRedirect(redirectTo ?? (location.state as { redirectTo?: string } | null)?.redirectTo);
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;

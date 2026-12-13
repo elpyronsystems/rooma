@@ -1,4 +1,4 @@
-import { apiClient, saveTokens, clearTokens, getAccessToken } from "./client";
+import { apiClient, setAccessToken, refreshSession, serverLogout, type SessionPayload } from "./client";
 import type { User, UserRole } from "./types";
 
 interface SignupResponse {
@@ -6,10 +6,13 @@ interface SignupResponse {
   userId: string;
 }
 
-interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
-  user: User;
+export interface ActiveSession {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
 }
 
 export async function signup(params: {
@@ -39,25 +42,55 @@ export async function verifyOtp(userId: string, code: string): Promise<void> {
 }
 
 export async function login(identifier: string, password: string): Promise<User> {
-  const response = await apiClient.post<LoginResponse>(
-    "/auth/login",
-    { identifier, password },
-    false
-  );
-  saveTokens(response.accessToken, response.refreshToken);
+  const response = await apiClient.post<SessionPayload<User>>("/auth/login", { identifier, password }, false);
+  setAccessToken(response.accessToken);
   return response.user;
 }
 
 export async function oauthLogin(provider: "google" | "microsoft", idToken: string): Promise<User> {
-  const response = await apiClient.post<LoginResponse>("/auth/oauth", { provider, idToken }, false);
-  saveTokens(response.accessToken, response.refreshToken);
+  const response = await apiClient.post<SessionPayload<User>>("/auth/oauth", { provider, idToken }, false);
+  setAccessToken(response.accessToken);
   return response.user;
 }
 
-export function logout(): void {
-  clearTokens();
+/** Restores the signed-in user after a page reload, using the refresh cookie. */
+export async function restoreSession(): Promise<User | null> {
+  const session = await refreshSession<User>();
+  return session?.user ?? null;
 }
 
-export function isLoggedIn(): boolean {
-  return getAccessToken() !== null;
+export function logout(): Promise<void> {
+  return serverLogout();
+}
+
+export async function logoutEverywhere(): Promise<void> {
+  await apiClient.post("/auth/logout-all");
+  setAccessToken(null);
+}
+
+export function listSessions(): Promise<ActiveSession[]> {
+  return apiClient.get<ActiveSession[]>("/auth/sessions");
+}
+
+export async function revokeSession(id: string): Promise<void> {
+  await apiClient.delete(`/auth/sessions/${id}`);
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<string> {
+  const res = await apiClient.post<{ message: string }>("/auth/change-password", { currentPassword, newPassword });
+  return res.message;
+}
+
+export async function forgotPassword(email: string): Promise<string> {
+  const res = await apiClient.post<{ message: string }>("/auth/forgot-password", { email }, false);
+  return res.message;
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<string> {
+  const res = await apiClient.post<{ message: string }>("/auth/reset-password", { token, newPassword }, false);
+  return res.message;
+}
+
+export function getMe(): Promise<User & { hasPassword: boolean }> {
+  return apiClient.get<User & { hasPassword: boolean }>("/auth/me");
 }

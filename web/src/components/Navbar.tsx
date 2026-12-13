@@ -24,9 +24,9 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  function handleLogout() {
+  async function handleLogout() {
     setMenuOpen(false);
-    logout();
+    await logout();
     navigate("/");
   }
 
@@ -146,6 +146,10 @@ export function Navbar() {
                       Payments
                     </button>
                   )}
+
+                  <button type="button" onClick={() => goTo("/account/security")}>
+                    Account Security
+                  </button>
 
                   <button type="button" className="navbar__dropdown-logout" onClick={handleLogout}>
                     Log out

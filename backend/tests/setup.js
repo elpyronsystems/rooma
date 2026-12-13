@@ -1,13 +1,28 @@
-// Mocks the Prisma client for all tests. Validation-layer tests should
-// never need a real database connection — they're testing that bad input
-// gets rejected before it would reach Prisma at all. Tests that need to
-// verify actual DB behavior should live in a separate integration suite
-// run against a real (test) database, not this unit suite.
+// Mocks the Prisma client for all tests. These unit tests check request
+// handling and security rules without a real database.
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret-that-is-definitely-longer-than-32-chars";
+process.env.PWNED_PASSWORD_CHECK = "off";
+
 jest.mock("../src/config/prisma", () => ({
-  user: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+  user: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
   listing: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn() },
-  booking: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  roomType: { findUnique: jest.fn() },
+  booking: { create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
   smsVerification: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+  session: {
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    update: jest.fn().mockResolvedValue({}),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  },
+  passwordResetToken: {
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+  },
+  auditLog: { create: jest.fn().mockResolvedValue({}) },
   rating: { upsert: jest.fn(), aggregate: jest.fn(), findMany: jest.fn() },
   savedListing: { upsert: jest.fn(), findUnique: jest.fn(), delete: jest.fn(), findMany: jest.fn() },
   $transaction: jest.fn(),

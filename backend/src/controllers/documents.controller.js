@@ -1,6 +1,6 @@
 const { PutObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const { randomUUID } = require("crypto");
-const { fromBuffer: fileTypeFromBuffer } = require("file-type");
+const { detectFileType } = require("../utils/fileSignature");
 const s3Client = require("../config/s3");
 const prisma = require("../config/prisma");
 const { ALLOWED_DOCUMENT_TYPES } = require("../utils/mediaTypes");
@@ -49,7 +49,7 @@ async function uploadDocuments(req, res, next) {
     for (const file of req.files) {
       // Same real-bytes check as photo uploads — never trust the
       // declared Content-Type alone.
-      const detected = await fileTypeFromBuffer(file.buffer);
+      const detected = detectFileType(file.buffer);
 
       if (!detected || !ALLOWED_DOCUMENT_TYPES.includes(detected.mime)) {
         return res.status(400).json({

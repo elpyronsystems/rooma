@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import type { User } from "../api/types";
 import * as authApi from "../api/auth";
 
@@ -6,13 +6,38 @@ interface AuthContextValue {
   user: User | null;
   login: (identifier: string, password: string) => Promise<User>;
   loginWithOAuth: (provider: "google" | "microsoft", idToken: string) => Promise<User>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  logoutEverywhere: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+// Admin accounts are signed out after this long without any activity on
+// the page (the server also ends idle admin sessions after 30 minutes).
+const ADMIN_IDLE_LIMIT_MS = 15 * 60 * 1000;
+const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"] as const;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [isRestoring, setIsRestoring] = useState(true);
+  const lastActivity = useRef(Date.now());
+
+  // After a reload the access token (kept only in memory) is gone; the
+  // httpOnly refresh cookie gets a new one if the session is still alive.
+  useEffect(() => {
+    let cancelled = false;
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000));
+    Promise.race([authApi.restoreSession(), timeout])
+      .then((restored) => {
+        if (!cancelled && restored) setUser(restored);
+      })
+      .finally(() => {
+        if (!cancelled) setIsRestoring(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = useCallback(async (identifier: string, password: string) => {
     const loggedInUser = await authApi.login(identifier, password);
@@ -26,14 +51,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedInUser;
   }, []);
 
-  const logout = useCallback(() => {
-    authApi.logout();
+  const logout = useCallback(async () => {
+    setUser(null);
+    await authApi.logout();
+  }, []);
+
+  const logoutEverywhere = useCallback(async () => {
+    await authApi.logoutEverywhere();
     setUser(null);
   }, []);
 
-  // Fired by the API client when a silent token refresh fails (refresh
-  // token itself expired/invalid) — reflects the now-logged-out state in
-  // the UI without needing every page to handle this individually.
+  // Fired by the API client when the session can't be refreshed any more.
   useEffect(() => {
     function handleAuthExpired() {
       setUser(null);
@@ -42,8 +70,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("rooma:auth-expired", handleAuthExpired);
   }, []);
 
+  // Inactivity sign-out for admins.
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+    lastActivity.current = Date.now();
+    const markActive = () => {
+      lastActivity.current = Date.now();
+    };
+    ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, markActive, { passive: true }));
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity.current > ADMIN_IDLE_LIMIT_MS) {
+        logout().then(() => window.location.assign("/admin-access"));
+      }
+    }, 15 * 1000);
+    return () => {
+      ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, markActive));
+      window.clearInterval(timer);
+    };
+  }, [user?.role, logout]);
+
+  if (isRestoring) {
+    return null;
+  }
+
   return (
-    <AuthContext.Provider value={{ user, login, loginWithOAuth, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, loginWithOAuth, logout, logoutEverywhere }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

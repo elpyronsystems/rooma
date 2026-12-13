@@ -5,6 +5,7 @@ import { PasswordField } from "../components/PasswordField";
 import { OAuthButtons } from "../components/OAuthButtons";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/apiError";
+import { safeRedirect } from "../utils/safeRedirect";
 import "./AuthForms.css";
 
 interface LoginLocationState {
@@ -16,7 +17,7 @@ export function LoginPage() {
   const location = useLocation();
   const { login } = useAuth();
 
-  const redirectTo = (location.state as LoginLocationState | null)?.redirectTo ?? "/";
+  const redirectTo = safeRedirect((location.state as LoginLocationState | null)?.redirectTo);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -60,6 +61,9 @@ export function LoginPage() {
           <div className="field">
             <label htmlFor="password">Password</label>
             <PasswordField id="password" value={password} onChange={setPassword} required />
+            <Link to="/forgot-password" className="auth-form__forgot">
+              Forgot password?
+            </Link>
           </div>
         </div>
 

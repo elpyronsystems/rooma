@@ -129,3 +129,30 @@
   font-size: 1.4rem;
   text-align: center;
 }
+
+.auth-form__forgot {
+  align-self: flex-end;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.auth-form__forgot:hover {
+  text-decoration: underline;
+}
+
+.form-success {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background-color: #f0fdf4;
+  border: 1px solid rgba(22, 101, 52, 0.25);
+  border-radius: var(--radius-sm);
+  color: #166534;
+  font-size: 0.9rem;
+}
+
+.field__hint {
+  font-size: 0.8rem;
+  color: var(--color-ink-muted);
+}

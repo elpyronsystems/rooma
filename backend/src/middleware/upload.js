@@ -12,7 +12,9 @@ const storage = multer.memoryStorage();
 // just rejects obviously-wrong uploads early, before we even buffer them.
 function fileFilter(req, file, cb) {
   if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-    return cb(new Error("Unsupported file type. Only JPEG, PNG, WEBP images and MP4/MOV videos are allowed."));
+    const err = new Error("Unsupported file type. Only JPEG, PNG, WEBP images and MP4/MOV videos are allowed.");
+    err.status = 400;
+    return cb(err);
   }
   cb(null, true);
 }

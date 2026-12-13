@@ -7,7 +7,9 @@ const storage = multer.memoryStorage();
 // the real check on actual file bytes happens in documents.controller.js.
 function fileFilter(req, file, cb) {
   if (!ALLOWED_DOCUMENT_TYPES.includes(file.mimetype)) {
-    return cb(new Error("Unsupported file type. Only JPEG, PNG, WEBP images and PDF documents are allowed."));
+    const err = new Error("Unsupported file type. Only JPEG, PNG, WEBP images and PDF documents are allowed.");
+    err.status = 400;
+    return cb(err);
   }
   cb(null, true);
 }

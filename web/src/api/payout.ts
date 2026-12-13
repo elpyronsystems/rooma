@@ -12,7 +12,11 @@ export async function getMyPayoutSettings(): Promise<PayoutSettings> {
   return apiClient.get<PayoutSettings>("/payout/me");
 }
 
-export async function updateMyPayoutSettings(params: PayoutSettings): Promise<PayoutSettings> {
+// currentPassword: the server asks for it again before changing where money
+// is paid out, so a stolen session can't redirect payouts.
+export async function updateMyPayoutSettings(
+  params: PayoutSettings & { currentPassword?: string }
+): Promise<PayoutSettings> {
   return apiClient.patch<PayoutSettings>("/payout/me", params);
 }
 
@@ -20,6 +24,8 @@ export async function getPlatformPayoutSettings(): Promise<PayoutSettings> {
   return apiClient.get<PayoutSettings>("/admin/payout-settings");
 }
 
-export async function updatePlatformPayoutSettings(params: PayoutSettings): Promise<PayoutSettings> {
+export async function updatePlatformPayoutSettings(
+  params: PayoutSettings & { currentPassword?: string }
+): Promise<PayoutSettings> {
   return apiClient.patch<PayoutSettings>("/admin/payout-settings", params);
 }

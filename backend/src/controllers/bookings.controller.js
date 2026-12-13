@@ -50,9 +50,54 @@ async function hasConflictingBooking(tx, { listingId, roomTypeId, checkIn, check
  * transaction so two near-simultaneous requests for the same dates can't
  * both slip through the availability check before either one commits.
  */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+/**
+ * The price is always worked out here from the listing's own prices,
+ * never taken from the request. Otherwise a seeker could send any
+ * totalAmount (e.g. GH₵1) and later pay exactly that. Mirrors the rules
+ * the booking panel shows: hotels charge room price × nights, everything
+ * else charges the listed price once.
+ */
+async function computeBookingPrice(tx, listing, { roomTypeId, checkIn, checkOut }) {
+  let unitPrice = listing.price;
+  if (roomTypeId) {
+    const roomType = await tx.roomType.findUnique({ where: { id: roomTypeId } });
+    if (!roomType || roomType.listingId !== listing.id) {
+      throw httpError(400, "That room type doesn't belong to this listing.");
+    }
+    unitPrice = roomType.pricePerNight;
+  }
+
+  // Work in pesewas (integers) to avoid floating-point rounding.
+  const unitPesewas = Math.round(Number(unitPrice) * 100);
+  if (!Number.isFinite(unitPesewas) || unitPesewas <= 0) {
+    throw httpError(400, "This listing doesn't have a valid price yet.");
+  }
+
+  if (listing.type !== "hotel") {
+    return (unitPesewas / 100).toFixed(2);
+  }
+
+  if (!checkIn || !checkOut) {
+    throw httpError(400, "Select both check-in and check-out dates.");
+  }
+  const nights = Math.round((checkOut.getTime() - checkIn.getTime()) / DAY_MS);
+  if (nights < 1) {
+    throw httpError(400, "Check-out must be at least one night after check-in.");
+  }
+  return ((unitPesewas * nights) / 100).toFixed(2);
+}
+
 async function createBooking(req, res, next) {
   try {
-    const { listingId, roomTypeId, checkIn, checkOut, totalAmount, currency } = req.body;
+    const { listingId, roomTypeId, checkIn, checkOut } = req.body;
     const checkInDate = checkIn ? new Date(checkIn) : undefined;
     const checkOutDate = checkOut ? new Date(checkOut) : undefined;
 
@@ -64,6 +109,16 @@ async function createBooking(req, res, next) {
           err.status = 404;
           throw err;
         }
+
+        if (listing.status && listing.status !== "active") {
+          throw httpError(400, "This listing isn't open for bookings right now.");
+        }
+
+        const totalAmount = await computeBookingPrice(tx, listing, {
+          roomTypeId,
+          checkIn: checkInDate,
+          checkOut: checkOutDate,
+        });
 
         const conflict = await hasConflictingBooking(tx, {
           listingId,
@@ -86,7 +141,7 @@ async function createBooking(req, res, next) {
             checkIn: checkInDate,
             checkOut: checkOutDate,
             totalAmount,
-            currency: currency || "GHS",
+            currency: listing.currency || "GHS",
             status: "pending",
           },
         });

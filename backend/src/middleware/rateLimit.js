@@ -1,45 +1,49 @@
 const rateLimit = require("express-rate-limit");
 
-// A 6-digit OTP has 1,000,000 possible values — without a limit, an
-// attacker could brute-force it directly against this endpoint.
-// 10 attempts per 15 minutes per IP is generous for a real user, brutal
-// for someone guessing.
-const otpLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { error: "Too many verification attempts. Please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// All limits are per client IP. req.ip is only the real visitor's address
+// because app.js sets "trust proxy" to match our proxies (nginx on
+// Beanstalk, plus CloudFront once it's in front).
+function limiter(windowMs, max, error) {
+  return rateLimit({
+    windowMs,
+    max,
+    message: { error },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+}
 
-// Same logic for login — protects against password-guessing.
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { error: "Too many login attempts. Please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
 
-// Lighter general limiter for signup — mainly to slow down mass
-// automated account creation, not a legitimate-user concern.
-const signupLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 20,
-  message: { error: "Too many signup attempts from this IP. Please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// Ceiling for the whole API, to blunt scraping and floods.
+const apiLimiter = limiter(15 * MIN, 1000, "Too many requests. Please slow down and try again shortly.");
 
-// The support form is public and unauthenticated, so it's a natural spam
-// target — this limits abuse without blocking a genuine visitor sending
-// a couple of messages.
-const supportLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 10,
-  message: { error: "Too many messages sent. Please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// Brute-force protection on credentials and codes. Per-account lockout in
+// auth.controller.js covers attackers who rotate IPs.
+const loginLimiter = limiter(15 * MIN, 10, "Too many login attempts. Please try again later.");
+const otpLimiter = limiter(15 * MIN, 10, "Too many verification attempts. Please try again later.");
+const signupLimiter = limiter(HOUR, 20, "Too many signup attempts from this IP. Please try again later.");
+const refreshLimiter = limiter(15 * MIN, 120, "Too many session refreshes. Please try again later.");
+const passwordLimiter = limiter(15 * MIN, 10, "Too many password attempts. Please try again later.");
+const forgotPasswordLimiter = limiter(HOUR, 5, "Too many reset requests. Please try again later.");
 
-module.exports = { otpLimiter, loginLimiter, signupLimiter, supportLimiter };
+// Abuse-prone writes.
+const supportLimiter = limiter(HOUR, 10, "Too many messages sent. Please try again later.");
+const uploadLimiter = limiter(HOUR, 60, "Too many uploads. Please try again later.");
+const paymentLimiter = limiter(15 * MIN, 20, "Too many payment attempts. Please try again later.");
+const bookingLimiter = limiter(HOUR, 30, "Too many booking requests. Please try again later.");
+
+module.exports = {
+  apiLimiter,
+  loginLimiter,
+  otpLimiter,
+  signupLimiter,
+  refreshLimiter,
+  passwordLimiter,
+  forgotPasswordLimiter,
+  supportLimiter,
+  uploadLimiter,
+  paymentLimiter,
+  bookingLimiter,
+};

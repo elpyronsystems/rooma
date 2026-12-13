@@ -6,6 +6,7 @@ import { OAuthButtons } from "../components/OAuthButtons";
 import { signup } from "../api/auth";
 import { ApiError } from "../api/apiError";
 import type { UserRole } from "../api/types";
+import { passwordProblem, PASSWORD_HINT } from "../utils/passwordRules";
 import "./AuthForms.css";
 
 const PHONE_PATTERN = /^0\d{9}$/;
@@ -39,7 +40,8 @@ export function SignupPage() {
     if (!PHONE_PATTERN.test(phoneNumber.trim())) {
       errors.phoneNumber = "Enter a valid 10-digit number, e.g. 0244000000";
     }
-    if (password.length < 8) errors.password = "Password must be at least 8 characters";
+    const pwProblem = passwordProblem(password);
+    if (pwProblem) errors.password = pwProblem;
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -116,7 +118,7 @@ export function SignupPage() {
           <div className="field">
             <label htmlFor="password">Password</label>
             <PasswordField id="password" value={password} onChange={setPassword} required />
-            <span className="field__hint">At least 8 characters</span>
+            <span className="field__hint">{PASSWORD_HINT}</span>
             {fieldErrors.password && <span className="field__error">{fieldErrors.password}</span>}
           </div>
 

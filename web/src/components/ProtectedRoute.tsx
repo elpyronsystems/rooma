@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { Navigate } from "react-router-dom";
-import { isLoggedIn } from "../api/auth";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  if (!isLoggedIn()) {
-    return <Navigate to="/login" replace />;
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) {
+    return <Navigate to="/login" replace state={{ redirectTo: location.pathname }} />;
   }
   return <>{children}</>;
 }

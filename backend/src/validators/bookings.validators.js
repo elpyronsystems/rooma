@@ -5,7 +5,8 @@ const createBookingSchema = z.object({
   roomTypeId: z.string().uuid().optional(),
   checkIn: z.string().datetime().optional().or(z.string().date().optional()),
   checkOut: z.string().datetime().optional().or(z.string().date().optional()),
-  totalAmount: z.number().positive("totalAmount must be a positive number"),
+  // Accepted for older clients but ignored: the server computes the price.
+  totalAmount: z.number().positive().optional(),
   currency: z.string().length(3).optional(),
 }).refine(
   (data) => !data.checkIn || !data.checkOut || new Date(data.checkOut) >= new Date(data.checkIn),

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
+import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { getMyPayoutSettings, updateMyPayoutSettings, type PayoutSettings } from "../api/payout";
 import { ApiError } from "../api/apiError";
@@ -54,6 +55,8 @@ export function OwnerPayoutSettingsPage() {
     };
   }, [user, isOwnerRole]);
 
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
@@ -66,7 +69,9 @@ export function OwnerPayoutSettingsPage() {
         payoutBankName,
         payoutBankAccountNumber,
         payoutBankAccountName,
+        currentPassword: confirmPassword,
       });
+      setConfirmPassword("");
       setSavedMessage("Saved — this is where your 95% share of confirmed payments will be sent.");
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
@@ -166,6 +171,14 @@ export function OwnerPayoutSettingsPage() {
                   </div>
                 </>
               )}
+            </div>
+
+            <div className="field" style={{ marginTop: "1rem" }}>
+              <label htmlFor="confirmPassword">Your current password</label>
+              <PasswordField id="confirmPassword" value={confirmPassword} onChange={setConfirmPassword} />
+              <span className="field__hint">
+                Needed to change where money is paid out. Signed in with Google or Microsoft? Leave it empty.
+              </span>
             </div>
 
             {formError && <div className="form-error">{formError}</div>}
