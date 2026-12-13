@@ -22,6 +22,7 @@ const apiLimiter = limiter(15 * MIN, 1000, "Too many requests. Please slow down 
 // Brute-force protection on credentials and codes. Per-account lockout in
 // auth.controller.js covers attackers who rotate IPs.
 const loginLimiter = limiter(15 * MIN, 10, "Too many login attempts. Please try again later.");
+const adminGateLimiter = limiter(15 * MIN, 8, "Too many access code attempts. Please try again later.");
 const otpLimiter = limiter(15 * MIN, 10, "Too many verification attempts. Please try again later.");
 const signupLimiter = limiter(HOUR, 20, "Too many signup attempts from this IP. Please try again later.");
 const refreshLimiter = limiter(15 * MIN, 120, "Too many session refreshes. Please try again later.");
@@ -37,6 +38,7 @@ const bookingLimiter = limiter(HOUR, 30, "Too many booking requests. Please try 
 module.exports = {
   apiLimiter,
   loginLimiter,
+  adminGateLimiter,
   otpLimiter,
   signupLimiter,
   refreshLimiter,

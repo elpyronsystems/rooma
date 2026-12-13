@@ -218,10 +218,55 @@ describe("login protections", () => {
       fullName: "Eve",
       phoneNumber: "0244000002",
       password: "Str0ng!Passphrase",
-      accessCode: "rooma-elpi-1",
+      gateToken: "not-a-real-token",
     });
     expect(res.status).toBe(403);
     expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("Admin access-code gate", () => {
+  const CODE = "a-long-random-admin-code-123";
+  const body = { identifier: "0244000000", password: "Correct#Horse9" };
+  let savedCode;
+  beforeEach(() => { savedCode = process.env.ADMIN_ACCESS_CODE; process.env.ADMIN_ACCESS_CODE = CODE; });
+  afterEach(() => { process.env.ADMIN_ACCESS_CODE = savedCode; });
+
+  const gate = (accessCode) => withUa(realRequest(app)).post("/api/auth/admin-gate").send({ accessCode });
+
+  it("rejects a wrong code and accepts the right one", async () => {
+    expect((await gate("wrong-code")).status).toBe(403);
+    const ok = await gate(CODE);
+    expect(ok.status).toBe(200);
+    expect(typeof ok.body.gateToken).toBe("string");
+  });
+
+  it("refuses admin login without a valid gate pass", async () => {
+    const res = await withUa(realRequest(app)).post("/api/auth/admin-login").send({ ...body, gateToken: "nope" });
+    expect(res.status).toBe(403);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("lets an admin in through the gate, but not from the normal login page", async () => {
+    const hash = await bcrypt.hash("Correct#Horse9", 4);
+    const admin = { ...USER, role: "admin", passwordHash: hash, phoneVerified: true, isSuspended: false };
+    prisma.user.findUnique.mockResolvedValue(admin);
+    prisma.session.create.mockResolvedValue({ id: "sess-a", expiresAt: new Date(now + 1800000) });
+
+    const normal = await withUa(realRequest(app)).post("/api/auth/login").send(body);
+    expect(normal.status).toBe(403);
+
+    const { gateToken } = (await gate(CODE)).body;
+    const viaGate = await withUa(realRequest(app)).post("/api/auth/admin-login").send({ ...body, gateToken });
+    expect(viaGate.status).toBe(200);
+  });
+
+  it("does not admit a non-admin through the gate", async () => {
+    const hash = await bcrypt.hash("Correct#Horse9", 4);
+    prisma.user.findUnique.mockResolvedValue({ ...USER, role: "seeker", passwordHash: hash, phoneVerified: true, isSuspended: false });
+    const { gateToken } = (await gate(CODE)).body;
+    const res = await withUa(realRequest(app)).post("/api/auth/admin-login").send({ ...body, gateToken });
+    expect(res.status).toBe(401);
   });
 });
 
@@ -363,7 +408,9 @@ describe("session hijack protection", () => {
     prisma.user.findUnique.mockResolvedValue({ ...USER, role: "admin", passwordHash: hash, phoneVerified: true, isSuspended: false });
     prisma.session.create.mockResolvedValue({ id: "new", expiresAt: new Date(now + 3600000) });
     prisma.session.findMany.mockResolvedValue([{ id: "new" }, { id: "old-laptop" }]);
-    const res = await withUa(realRequest(app)).post("/api/auth/login").send({ identifier: "0244000000", password: "Correct#Horse9" });
+    process.env.ADMIN_ACCESS_CODE = "a-long-random-admin-code-123";
+    const gate = await withUa(realRequest(app)).post("/api/auth/admin-gate").send({ accessCode: "a-long-random-admin-code-123" });
+    const res = await withUa(realRequest(app)).post("/api/auth/admin-login").send({ identifier: "0244000000", password: "Correct#Horse9", gateToken: gate.body.gateToken });
     expect(res.status).toBe(200);
     expect(prisma.session.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: { in: ["old-laptop"] } }, data: expect.objectContaining({ revokeReason: "session_limit" }) })

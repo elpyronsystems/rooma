@@ -3,19 +3,20 @@ import { useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
-import { adminSignup } from "../api/auth";
+import { adminGate, adminSignup } from "../api/auth";
 import { ApiError } from "../api/apiError";
 import { passwordProblem } from "../utils/passwordRules";
 import "./AuthForms.css";
 
-// No access code lives in this file any more: anything shipped to the
-// browser is public. The server checks the code on admin signup, and admin
-// self-signup is switched off unless the server explicitly enables it.
+// No access code lives in this file: anything shipped to the browser is
+// public. The server checks the code, and hands back a 15-minute pass that
+// admin login and admin signup both require. The pass is kept in memory only.
 
 export function AdminAccessPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
+  const [gateToken, setGateToken] = useState<string | null>(null);
   const [step, setStep] = useState<"login" | "signup">("login");
   const [codeInput, setCodeInput] = useState("");
 
@@ -33,19 +34,42 @@ export function AdminAccessPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  async function handleGateSubmit(event: FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    setIsLoading(true);
+    try {
+      setGateToken(await adminGate(codeInput.trim()));
+      setCodeInput("");
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  function handleExpired(err: unknown): boolean {
+    if (err instanceof ApiError && err.statusCode === 403 && /access code first/i.test(err.message)) {
+      setGateToken(null);
+      setFormError("Your access code pass expired. Enter the code again.");
+      return true;
+    }
+    return false;
+  }
+
   async function handleLoginSubmit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
     setIsLoading(true);
     try {
-      const loggedInUser = await login(identifier.trim(), password);
+      const loggedInUser = await login(identifier.trim(), password, gateToken ?? undefined);
       if (loggedInUser.role !== "admin") {
         setFormError("This account doesn't have admin access.");
         return;
       }
       navigate("/admin", { replace: true });
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      if (!handleExpired(err)) setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -61,7 +85,6 @@ export function AdminAccessPage() {
     if (!/^0\d{9}$/.test(phoneNumber.trim())) errors.phoneNumber = "Enter a valid 10-digit number, e.g. 0244000000";
     const pwProblem = passwordProblem(signupPassword);
     if (pwProblem) errors.password = pwProblem;
-    if (!codeInput.trim()) errors.accessCode = "Enter the admin access code";
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -74,14 +97,42 @@ export function AdminAccessPage() {
         phoneNumber: phoneNumber.trim(),
         password: signupPassword,
         email: email.trim() || undefined,
-        accessCode: codeInput.trim(),
+        gateToken: gateToken ?? "",
       });
       navigate("/verify", { state: { userId, phoneNumber: phoneNumber.trim() } });
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      if (!handleExpired(err)) setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (!gateToken) {
+    return (
+      <AuthLayout>
+        <form className="auth-form" onSubmit={handleGateSubmit}>
+          <h2>Admin Access</h2>
+          <p className="auth-form__intro">Enter the admin access code to continue.</p>
+          <div className="auth-form__fields">
+            <div className="field">
+              <label htmlFor="accessCode">Admin access code</label>
+              <input
+                id="accessCode"
+                type="password"
+                autoComplete="off"
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          {formError && <div className="form-error">{formError}</div>}
+          <button className="btn-primary" type="submit" disabled={isLoading}>
+            {isLoading ? "Please wait…" : "Continue"}
+          </button>
+        </form>
+      </AuthLayout>
+    );
   }
 
   return (
@@ -124,18 +175,6 @@ export function AdminAccessPage() {
                 <label htmlFor="signupPassword">Password</label>
                 <PasswordField id="signupPassword" value={signupPassword} onChange={setSignupPassword} required />
                 {fieldErrors.password && <span className="field__error">{fieldErrors.password}</span>}
-              </div>
-              <div className="field">
-                <label htmlFor="accessCode">Admin access code</label>
-                <input
-                  id="accessCode"
-                  type="password"
-                  autoComplete="off"
-                  value={codeInput}
-                  onChange={(e) => setCodeInput(e.target.value)}
-                  required
-                />
-                {fieldErrors.accessCode && <span className="field__error">{fieldErrors.accessCode}</span>}
               </div>
             </div>
           )}

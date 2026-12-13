@@ -33,7 +33,11 @@ const adminSignupSchema = z.object({
   phoneNumber: z.string().regex(phoneRegex, "phoneNumber must be a valid 10-digit Ghana number (e.g. 0244000000)"),
   email: optionalEmail,
   password: passwordSchema,
-  accessCode: z.string().min(1, "accessCode is required").max(200),
+  gateToken: z.string().min(1, "gateToken is required").max(2000),
+});
+
+const adminGateSchema = z.object({
+  accessCode: z.string().min(1, "Enter the admin access code").max(200),
 });
 
 const verifyOtpSchema = z.object({
@@ -45,6 +49,8 @@ const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Enter your phone number, email, or full name").max(254),
   password: z.string().min(1, "password is required").max(128),
 });
+
+const adminLoginSchema = loginSchema.extend({ gateToken: z.string().min(1).max(2000) });
 
 const oauthSchema = z.object({
   provider: z.enum(["google", "microsoft"]),
@@ -69,6 +75,8 @@ module.exports = {
   passwordSchema,
   signupSchema,
   adminSignupSchema,
+  adminGateSchema,
+  adminLoginSchema,
   verifyOtpSchema,
   loginSchema,
   oauthSchema,

@@ -117,6 +117,61 @@ async function signup(req, res, next) {
   }
 }
 
+
+const jwt = require("jsonwebtoken");
+
+const GATE_AUDIENCE = "rooma-admin-gate";
+const GATE_TTL = "15m";
+
+function adminCodeConfigured() {
+  return (process.env.ADMIN_ACCESS_CODE || "").length >= 16;
+}
+
+function verifyGateToken(token) {
+  if (!token || typeof token !== "string") return false;
+  try {
+    jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"], audience: GATE_AUDIENCE });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * POST /api/auth/admin-gate
+ * First gate for the admin area. The right access code returns a 15-minute
+ * pass that admin login and admin signup both require. Wrong codes are
+ * rate-limited per IP and recorded.
+ */
+async function adminGate(req, res, next) {
+  try {
+    if (!adminCodeConfigured()) {
+      return res.status(403).json({ error: "Admin access is not available." });
+    }
+    if (!safeEqual(req.body.accessCode, process.env.ADMIN_ACCESS_CODE)) {
+      await recordAudit({ action: "auth.admin_gate_failed", entityType: "user", metadata: { ip: req.ip } }).catch(() => {});
+      return res.status(403).json({ error: "Invalid access code" });
+    }
+    const gateToken = jwt.sign({ gate: "admin" }, process.env.JWT_SECRET, {
+      algorithm: "HS256",
+      expiresIn: GATE_TTL,
+      audience: GATE_AUDIENCE,
+    });
+    res.json({ gateToken });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** POST /api/auth/admin-login: normal login, but only past the gate, and only for admins. */
+function adminLogin(req, res, next) {
+  if (!verifyGateToken(req.body.gateToken)) {
+    return res.status(403).json({ error: "Enter the admin access code first." });
+  }
+  req.adminGate = true;
+  return login(req, res, next);
+}
+
 /**
  * POST /api/auth/admin-signup
  * Off unless ADMIN_SIGNUP_ENABLED=true AND a strong ADMIN_ACCESS_CODE
@@ -130,9 +185,9 @@ async function adminSignup(req, res, next) {
       return res.status(403).json({ error: "Admin self-signup is turned off. Ask an existing admin to grant access." });
     }
 
-    const { fullName, phoneNumber, email, password, accessCode } = req.body;
-    if (!safeEqual(accessCode, code)) {
-      return res.status(403).json({ error: "Invalid access code" });
+    const { fullName, phoneNumber, email, password, gateToken } = req.body;
+    if (!verifyGateToken(gateToken)) {
+      return res.status(403).json({ error: "Enter the admin access code first." });
     }
 
     const weakness = await passwordWeakness(password, { fullName, phoneNumber, email });
@@ -278,6 +333,14 @@ async function login(req, res, next) {
           `Your Rooma account was locked for ${LOCKOUT.duration / 60000} minutes after several wrong password attempts.`
         ).catch(() => {});
       }
+      return res.status(401).json({ error: "Invalid login details" });
+    }
+
+    // Admins can only sign in through the access-code gate; the gate only admits admins.
+    if (user.role === "admin" && !req.adminGate) {
+      return res.status(403).json({ error: "Admins sign in from the admin page." });
+    }
+    if (req.adminGate && user.role !== "admin") {
       return res.status(401).json({ error: "Invalid login details" });
     }
 
@@ -646,6 +709,9 @@ async function oauthLogin(req, res, next) {
       });
     }
 
+    if (user.role === "admin") {
+      return res.status(403).json({ error: "Admins sign in from the admin page." });
+    }
     if (user.isSuspended) {
       return res.status(403).json({ error: "This account has been suspended. Contact support for help." });
     }
@@ -662,6 +728,8 @@ async function oauthLogin(req, res, next) {
 module.exports = {
   signup,
   adminSignup,
+  adminGate,
+  adminLogin,
   verifyOtp,
   login,
   refresh,

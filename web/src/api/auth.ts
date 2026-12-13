@@ -31,7 +31,7 @@ export async function adminSignup(params: {
   phoneNumber: string;
   password: string;
   email?: string;
-  accessCode: string;
+  gateToken: string;
 }): Promise<string> {
   const response = await apiClient.post<SignupResponse>("/auth/admin-signup", params, false);
   return response.userId;
@@ -41,8 +41,16 @@ export async function verifyOtp(userId: string, code: string): Promise<void> {
   await apiClient.post("/auth/verify-otp", { userId, code }, false);
 }
 
-export async function login(identifier: string, password: string): Promise<User> {
-  const response = await apiClient.post<SessionPayload<User>>("/auth/login", { identifier, password }, false);
+/** First gate for the admin area: trade the access code for a 15-minute pass. */
+export async function adminGate(accessCode: string): Promise<string> {
+  const response = await apiClient.post<{ gateToken: string }>("/auth/admin-gate", { accessCode }, false);
+  return response.gateToken;
+}
+
+export async function login(identifier: string, password: string, gateToken?: string): Promise<User> {
+  const response = gateToken
+    ? await apiClient.post<SessionPayload<User>>("/auth/admin-login", { identifier, password, gateToken }, false)
+    : await apiClient.post<SessionPayload<User>>("/auth/login", { identifier, password }, false);
   setAccessToken(response.accessToken);
   return response.user;
 }

@@ -8,6 +8,8 @@ const rl = require("../middleware/rateLimit");
 const router = express.Router();
 
 router.post("/signup", rl.signupLimiter, validate(v.signupSchema), c.signup);
+router.post("/admin-gate", rl.adminGateLimiter, validate(v.adminGateSchema), c.adminGate);
+router.post("/admin-login", rl.loginLimiter, validate(v.adminLoginSchema), c.adminLogin);
 router.post("/admin-signup", rl.signupLimiter, validate(v.adminSignupSchema), c.adminSignup);
 router.post("/verify-otp", rl.otpLimiter, validate(v.verifyOtpSchema), c.verifyOtp);
 router.post("/login", rl.loginLimiter, validate(v.loginSchema), c.login);

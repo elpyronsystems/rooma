@@ -4,7 +4,7 @@ import * as authApi from "../api/auth";
 
 interface AuthContextValue {
   user: User | null;
-  login: (identifier: string, password: string) => Promise<User>;
+  login: (identifier: string, password: string, gateToken?: string) => Promise<User>;
   loginWithOAuth: (provider: "google" | "microsoft", idToken: string) => Promise<User>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
@@ -39,8 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (identifier: string, password: string) => {
-    const loggedInUser = await authApi.login(identifier, password);
+  const login = useCallback(async (identifier: string, password: string, gateToken?: string) => {
+    const loggedInUser = await authApi.login(identifier, password, gateToken);
     setUser(loggedInUser);
     return loggedInUser;
   }, []);
