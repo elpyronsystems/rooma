@@ -83,6 +83,15 @@ async function requireAuth(req, res, next) {
 }
 
 /**
+ * Like requireAuth, but a missing or bad token just means "anonymous"
+ * instead of an error. For public pages that show a bit more to the owner.
+ */
+async function optionalAuth(req, res, next) {
+  if (!req.headers.authorization) return next();
+  return requireAuth(req, { status: () => ({ json: () => next() }) }, next);
+}
+
+/**
  * Restricts a route to specific roles. Use after requireAuth.
  * Example: requireRole("admin", "hotel_manager")
  */
@@ -161,4 +170,5 @@ async function requireReauth(req, res, next) {
   }
 }
 
-module.exports = { requireAuth, requireRole, requireCsrfHeader, requireReauth };
+module.exports = {
+  optionalAuth, requireAuth, requireRole, requireCsrfHeader, requireReauth };

@@ -22,7 +22,7 @@ function fileFilter(req, file, cb) {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: MAX_FILE_SIZE_BYTES },
+  limits: { fileSize: MAX_FILE_SIZE_BYTES, files: 10, fields: 5, parts: 20, fieldSize: 1024 },
 });
 
 module.exports = upload;

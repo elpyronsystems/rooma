@@ -20,6 +20,7 @@ const payoutRoutes = require("./routes/payout.routes");
 const errorHandler = require("./middleware/errorHandler");
 const { apiLimiter } = require("./middleware/rateLimit");
 const buildCorsOptions = require("./config/cors");
+const { uuidParams } = require("./middleware/uuidParams");
 
 const app = express();
 
@@ -75,6 +76,7 @@ app.use("/api", (req, res, next) => {
 });
 app.use("/api", apiLimiter);
 
+uuidParams(app); // covers ids in the mount paths, e.g. /api/listings/:listingId/media
 app.use("/api/auth", authRoutes);
 app.use("/api/listings", listingsRoutes);
 app.use("/api/listings/:listingId/media", mediaRoutes);

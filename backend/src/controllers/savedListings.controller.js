@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const { attachSignedUrlsToListings } = require("../utils/mediaUrls");
 
 /**
  * POST /api/saved-listings/:listingId
@@ -9,7 +10,7 @@ async function saveListing(req, res, next) {
     const { listingId } = req.params;
 
     const listing = await prisma.listing.findUnique({ where: { id: listingId } });
-    if (!listing) {
+    if (!listing || listing.status !== "active") {
       return res.status(404).json({ error: "Listing not found" });
     }
 
@@ -69,7 +70,10 @@ async function getSavedListings(req, res, next) {
       orderBy: { savedAt: "desc" },
     });
 
-    res.json(saved.map((s) => s.listing));
+    const listings = saved.map((s) => s.listing);
+    // Media is stored as bare storage keys; turn them into usable links.
+    await attachSignedUrlsToListings(listings);
+    res.json(listings);
   } catch (err) {
     next(err);
   }

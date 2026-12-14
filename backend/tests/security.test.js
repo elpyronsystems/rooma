@@ -288,7 +288,7 @@ describe("OTP brute force", () => {
 
 describe("OAuth account takeover protection", () => {
   it("won't attach a Microsoft login to an existing account by email", async () => {
-    verifyOAuthIdToken.mockResolvedValue({ sub: "ms-sub", email: "ama@example.com", name: "Mallory" });
+    verifyOAuthIdToken.mockResolvedValue({ sub: "ms-sub", email: "ama@example.com", name: "Mallory", xms_edov: true });
     prisma.user.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ ...USER, oauthSubject: null });
     const res = await withUa(realRequest(app)).post("/api/auth/oauth").send({ provider: "microsoft", idToken: "x" });
     expect(res.status).toBe(409);

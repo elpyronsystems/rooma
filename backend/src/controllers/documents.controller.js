@@ -8,6 +8,8 @@ const { getSignedMediaUrl } = require("../utils/mediaUrls");
 
 const VALID_DOC_TYPES = ["ownership_deed", "land_title", "id_verification", "other"];
 
+const MAX_DOCS_PER_LISTING = 20;
+
 function buildS3Key(listingId, detectedExt) {
   return `listings/${listingId}/documents/${randomUUID()}.${detectedExt}`;
 }
@@ -44,19 +46,26 @@ async function uploadDocuments(req, res, next) {
       return res.status(400).json({ error: "No files were uploaded. Attach at least one file under the 'files' field." });
     }
 
-    const createdDocs = [];
+    const existingCount = await prisma.listingDocument.count({ where: { listingId } });
+    if (existingCount + req.files.length > MAX_DOCS_PER_LISTING) {
+      return res.status(400).json({ error: `A listing can have at most ${MAX_DOCS_PER_LISTING} documents.` });
+    }
 
+    // Real-bytes check on every file before anything is stored.
+    const checked = [];
     for (const file of req.files) {
-      // Same real-bytes check as photo uploads — never trust the
-      // declared Content-Type alone.
       const detected = detectFileType(file.buffer);
-
       if (!detected || !ALLOWED_DOCUMENT_TYPES.includes(detected.mime)) {
         return res.status(400).json({
           error: `Rejected "${file.originalname}": file content does not match an allowed image or PDF type.`,
         });
       }
+      checked.push({ file, detected });
+    }
 
+    const createdDocs = [];
+
+    for (const { file, detected } of checked) {
       const key = buildS3Key(listingId, detected.ext);
 
       await s3Client.send(

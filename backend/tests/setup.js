@@ -5,9 +5,18 @@ process.env.PWNED_PASSWORD_CHECK = "off";
 
 jest.mock("../src/config/prisma", () => ({
   user: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
-  listing: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn() },
+  listing: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
   roomType: { findUnique: jest.fn() },
-  booking: { create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
+  booking: {
+    create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn(),
+    count: jest.fn().mockResolvedValue(0), updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  },
+  payment: {
+    create: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn().mockResolvedValue(null), update: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  },
+  listingMedia: { count: jest.fn().mockResolvedValue(0), create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
+  listingDocument: { count: jest.fn().mockResolvedValue(0), create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
   smsVerification: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
   session: {
     create: jest.fn(),

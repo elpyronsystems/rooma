@@ -33,6 +33,7 @@ const forgotPasswordLimiter = limiter(HOUR, 5, "Too many reset requests. Please 
 const supportLimiter = limiter(HOUR, 10, "Too many messages sent. Please try again later.");
 const uploadLimiter = limiter(HOUR, 60, "Too many uploads. Please try again later.");
 const paymentLimiter = limiter(15 * MIN, 20, "Too many payment attempts. Please try again later.");
+const listingWriteLimiter = limiter(HOUR, 60, "Too many listing changes. Please try again later.");
 const bookingLimiter = limiter(HOUR, 30, "Too many booking requests. Please try again later.");
 
 module.exports = {
@@ -48,4 +49,5 @@ module.exports = {
   uploadLimiter,
   paymentLimiter,
   bookingLimiter,
+  listingWriteLimiter,
 };

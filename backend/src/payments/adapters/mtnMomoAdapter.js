@@ -113,7 +113,7 @@ async function initiatePayment({ amount, currency, phoneNumber, reference, note 
  * ahead of time on their portal — polling this on demand is the
  * reliable path regardless of that setup.
  */
-async function verifyPayment(referenceId) {
+async function verifyPayment(referenceId, expected) {
   if (!isConfigured()) throw notConfiguredError("collections");
 
   const accessToken = await getAccessToken("collection");
@@ -132,9 +132,16 @@ async function verifyPayment(referenceId) {
     throw err;
   }
 
+  // A "successful" answer only counts if it is for the amount and currency we asked for.
+  // (The MTN sandbox always answers in EUR, so the check only runs in production.)
+  const strict = Boolean(expected) && TARGET_ENV !== "sandbox";
+  const amountOk = !strict || (data.amount !== undefined && Number(data.amount) >= Number(expected.amount));
+  const currencyOk = !strict || !expected.currency || data.currency === expected.currency;
+  const mismatch = data.status === "SUCCESSFUL" && !(amountOk && currencyOk);
+
   return {
-    success: data.status === "SUCCESSFUL",
-    failed: data.status === "FAILED",
+    success: data.status === "SUCCESSFUL" && !mismatch,
+    failed: data.status === "FAILED" || mismatch,
     pending: data.status === "PENDING",
     amount: data.amount ? parseFloat(data.amount) : null,
     currency: data.currency,

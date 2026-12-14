@@ -1,10 +1,13 @@
 const express = require("express");
 const { createListing, searchListings, getListing, getMyListings, updateListing } = require("../controllers/listings.controller");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, optionalAuth } = require("../middleware/auth");
+const { listingWriteLimiter } = require("../middleware/rateLimit");
+const { uuidParams } = require("../middleware/uuidParams");
 const validate = require("../middleware/validate");
 const { createListingSchema, searchListingsSchema, updateListingSchema } = require("../validators/listings.validators");
 
 const router = express.Router();
+uuidParams(router);
 
 // Public — browsing/search does not require login
 router.get("/", validate(searchListingsSchema, "query"), searchListings);
@@ -17,11 +20,12 @@ router.get(
   getMyListings
 );
 
-router.get("/:id", getListing);
+router.get("/:id", optionalAuth, getListing);
 
 // Protected — only providers can create listings
 router.post(
   "/",
+  listingWriteLimiter,
   requireAuth,
   requireRole("landlord", "agent", "hotel_manager", "admin"),
   validate(createListingSchema),
@@ -30,6 +34,7 @@ router.post(
 
 router.patch(
   "/:id",
+  listingWriteLimiter,
   requireAuth,
   requireRole("landlord", "agent", "hotel_manager", "admin"),
   validate(updateListingSchema),

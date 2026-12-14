@@ -673,7 +673,11 @@ async function oauthLogin(req, res, next) {
     if (!email || !EMAIL_PATTERN.test(email)) {
       return res.status(400).json({ error: "This account has no email address to sign in with" });
     }
-    if (payload.email_verified === false) {
+    // The provider must say the email is verified. Microsoft only does
+    // that through the optional "xms_edov" claim; without it, anyone with
+    // their own Microsoft tenant could claim someone else's email address.
+    const emailVerified = payload.email_verified === true || payload.email_verified === "true" || payload.xms_edov === true || payload.xms_edov === "1" || payload.xms_edov === 1;
+    if (!emailVerified) {
       return res.status(403).json({ error: "Your email isn't verified with this provider yet" });
     }
 
@@ -682,7 +686,10 @@ async function oauthLogin(req, res, next) {
     if (!user) {
       const existingByEmail = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
       if (existingByEmail) {
-        const canLink = provider === "google" && payload.email_verified === true && !existingByEmail.oauthSubject;
+        // Never attach a sign-in provider to an account that has a password:
+        // its email was typed in at signup and never verified, so it may
+        // belong to someone else who set the password first.
+        const canLink = provider === "google" && emailVerified && !existingByEmail.oauthSubject && !existingByEmail.passwordHash;
         if (!canLink) {
           return res.status(409).json({
             error: "An account with this email already exists. Log in with your phone number and password instead.",

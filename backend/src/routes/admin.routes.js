@@ -1,4 +1,5 @@
 const express = require("express");
+const { uuidParams } = require("../middleware/uuidParams");
 const {
   getUsers,
   updateUser,
@@ -18,6 +19,7 @@ const { payoutSettingsSchema } = require("../validators/payout.validators");
 const { adminUpdateUserSchema } = require("../validators/admin.validators");
 
 const router = express.Router();
+uuidParams(router);
 
 // Every route here is admin-only.
 router.use(requireAuth, requireRole("admin"));

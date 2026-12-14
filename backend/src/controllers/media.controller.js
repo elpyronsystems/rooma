@@ -6,6 +6,8 @@ const prisma = require("../config/prisma");
 const { ALLOWED_MIME_TYPES } = require("../utils/mediaTypes");
 const { getSignedMediaUrl } = require("../utils/mediaUrls");
 
+const MAX_MEDIA_PER_LISTING = 30;
+
 function buildS3Key(listingId, detectedExt) {
   return `listings/${listingId}/${randomUUID()}.${detectedExt}`;
 }
@@ -40,22 +42,29 @@ async function uploadMedia(req, res, next) {
       return res.status(400).json({ error: "No files were uploaded. Attach at least one file under the 'files' field." });
     }
 
-    const createdMedia = [];
+    const existingCount = await prisma.listingMedia.count({ where: { listingId } });
+    if (existingCount + req.files.length > MAX_MEDIA_PER_LISTING) {
+      return res.status(400).json({ error: `A listing can have at most ${MAX_MEDIA_PER_LISTING} photos and videos.` });
+    }
 
+    // Check every file's real content first, so a bad file doesn't leave
+    // the earlier ones half-uploaded. Multer's fileFilter only saw the
+    // *declared* Content-Type, which a client can lie about, so this looks
+    // at the actual bytes (magic numbers).
+    const checked = [];
     for (const file of req.files) {
-      // Multer's fileFilter only checked the *declared* Content-Type, which
-      // a malicious client can lie about (e.g. rename a .exe to photo.jpg
-      // and set Content-Type: image/jpeg). This inspects the actual file
-      // bytes (magic numbers) to confirm what the file really is before
-      // it goes anywhere near S3.
       const detected = detectFileType(file.buffer);
-
       if (!detected || !ALLOWED_MIME_TYPES.includes(detected.mime)) {
         return res.status(400).json({
           error: `Rejected "${file.originalname}": file content does not match an allowed image or video type.`,
         });
       }
+      checked.push({ file, detected });
+    }
 
+    const createdMedia = [];
+
+    for (const { file, detected } of checked) {
       const key = buildS3Key(listingId, detected.ext);
 
       await s3Client.send(
@@ -73,13 +82,10 @@ async function uploadMedia(req, res, next) {
         data: {
           listingId,
           mediaType,
-          url: key, // stores the raw S3 key — signed into a real URL at read time
+          url: key, // stores the raw S3 key, signed into a real URL at read time
         },
       });
 
-      // The immediate response to this upload should still be directly
-      // usable by the frontend, so sign it here even though the DB row
-      // only has the bare key.
       media.url = await getSignedMediaUrl(key);
       createdMedia.push(media);
     }

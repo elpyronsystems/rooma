@@ -92,7 +92,10 @@ async function updateUser(req, res, next) {
  */
 async function getAdminListings(req, res, next) {
   try {
-    const { status } = req.query;
+    const status = typeof req.query.status === "string" ? req.query.status : undefined;
+    if (status && !["draft", "pending_review", "active", "inactive", "archived"].includes(status)) {
+      return res.status(400).json({ error: "Unknown status filter" });
+    }
 
     const listings = await prisma.listing.findMany({
       where: status ? { status } : undefined,
@@ -159,7 +162,7 @@ async function updateSupportMessage(req, res, next) {
  */
 async function getDocuments(req, res, next) {
   try {
-    const { verified } = req.query;
+    const verified = typeof req.query.verified === "string" ? req.query.verified : undefined;
 
     const documents = await prisma.listingDocument.findMany({
       where: verified !== undefined ? { verified: verified === "true" } : undefined,

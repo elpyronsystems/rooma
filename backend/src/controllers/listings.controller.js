@@ -133,12 +133,15 @@ async function getListing(req, res, next) {
         roomTypes: true,
         rentalDetails: true,
         saleDetails: true,
-        ratings: true,
+        ratings: { orderBy: { createdAt: "desc" }, take: 100 },
         owner: OWNER_SELECT,
       },
     });
 
-    if (!listing) {
+    // Only live listings are public. Inactive, draft or archived ones are
+    // visible to their owner and admins only (anyone else sees "not found").
+    const canSeeHidden = req.user && (req.user.role === "admin" || req.user.id === listing?.ownerId);
+    if (!listing || (listing.status !== "active" && !canSeeHidden)) {
       return res.status(404).json({ error: "Listing not found" });
     }
 
@@ -207,8 +210,10 @@ async function updateListing(req, res, next) {
       // other statuses (draft, pending_review, archived) are reserved
       // for the admin moderation flow, so we ignore anything else here
       // unless the requester is an admin.
+      // An owner also can't bring back a listing that moderation has taken
+      // down (archived / pending review / draft): only admins can.
       ...(status !== undefined &&
-        (isAdmin || ["active", "inactive"].includes(status)) && { status }),
+        (isAdmin || (["active", "inactive"].includes(status) && ["active", "inactive"].includes(listing.status))) && { status }),
     };
 
     const detailUpdate = {};

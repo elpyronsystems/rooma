@@ -20,6 +20,11 @@ async function rateListing(req, res, next) {
       return res.status(404).json({ error: "Listing not found" });
     }
 
+    // Owners can't rate their own listing (it would just inflate the score).
+    if (listing.ownerId === req.user.id) {
+      return res.status(403).json({ error: "You can't rate your own listing." });
+    }
+
     // upsert: create the rating if it's the user's first time, otherwise update it
     await prisma.rating.upsert({
       where: { listingId_userId: { listingId, userId: req.user.id } },
@@ -64,6 +69,7 @@ async function getListingRatings(req, res, next) {
       where: { listingId },
       include: { user: { select: { id: true, fullName: true, profilePhotoUrl: true } } },
       orderBy: { createdAt: "desc" },
+      take: 100,
     });
 
     res.json(ratings);

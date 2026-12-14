@@ -51,6 +51,7 @@ async function hasConflictingBooking(tx, { listingId, roomTypeId, checkIn, check
  * both slip through the availability check before either one commits.
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_PENDING_PER_USER = 5;
 
 function httpError(status, message) {
   const err = new Error(message);
@@ -100,6 +101,14 @@ async function createBooking(req, res, next) {
     const { listingId, roomTypeId, checkIn, checkOut } = req.body;
     const checkInDate = checkIn ? new Date(checkIn) : undefined;
     const checkOutDate = checkOut ? new Date(checkOut) : undefined;
+
+    // A seeker can't hold dates on dozens of listings at once.
+    const openRequests = await prisma.booking.count({ where: { userId: req.user.id, status: "pending" } });
+    if (openRequests >= MAX_PENDING_PER_USER) {
+      return res.status(429).json({
+        error: `You already have ${MAX_PENDING_PER_USER} booking requests waiting for a reply. Wait for those or cancel one first.`,
+      });
+    }
 
     const booking = await prisma.$transaction(
       async (tx) => {
@@ -223,10 +232,16 @@ async function confirmBooking(req, res, next) {
       return res.status(403).json({ error: "Only the listing owner can confirm this booking" });
     }
 
-    const updated = await prisma.booking.update({
-      where: { id: booking.id },
+    // Only a request still waiting for an answer can be confirmed. Without
+    // this, a cancelled or rejected booking could be brought back to life.
+    const moved = await prisma.booking.updateMany({
+      where: { id: booking.id, status: "pending" },
       data: { status: "confirmed", confirmedBy: req.user.id, confirmedAt: new Date() },
     });
+    if (moved.count !== 1) {
+      return res.status(409).json({ error: `This booking is ${booking.status} and can no longer be confirmed.` });
+    }
+    const updated = await prisma.booking.findUnique({ where: { id: booking.id } });
 
     await recordAudit({
       actorId: req.user.id,
@@ -265,10 +280,16 @@ async function rejectBooking(req, res, next) {
       return res.status(403).json({ error: "Only the listing owner can reject this booking" });
     }
 
-    const updated = await prisma.booking.update({
-      where: { id: booking.id },
+    // Only pending requests can be rejected: a confirmed (possibly paid)
+    // booking can't be silently cancelled by the owner.
+    const moved = await prisma.booking.updateMany({
+      where: { id: booking.id, status: "pending" },
       data: { status: "rejected" },
     });
+    if (moved.count !== 1) {
+      return res.status(409).json({ error: `This booking is ${booking.status} and can no longer be rejected.` });
+    }
+    const updated = await prisma.booking.findUnique({ where: { id: booking.id } });
 
     await recordAudit({
       actorId: req.user.id,
@@ -306,10 +327,21 @@ async function cancelBooking(req, res, next) {
       return res.status(400).json({ error: `This booking is already ${booking.status} and can't be cancelled` });
     }
 
-    const updated = await prisma.booking.update({
-      where: { id: booking.id },
+    // Once money has been paid, cancelling needs a refund decision, which
+    // support handles; the app must not just flip the status.
+    const paid = await prisma.payment.findFirst({ where: { bookingId: booking.id, status: "successful" } });
+    if (paid) {
+      return res.status(409).json({ error: "This booking has been paid. Contact support to cancel and arrange a refund." });
+    }
+
+    const moved = await prisma.booking.updateMany({
+      where: { id: booking.id, status: { in: ["pending", "confirmed"] } },
       data: { status: "cancelled" },
     });
+    if (moved.count !== 1) {
+      return res.status(409).json({ error: "This booking can no longer be cancelled." });
+    }
+    const updated = await prisma.booking.findUnique({ where: { id: booking.id } });
 
     await recordAudit({
       actorId: req.user.id,

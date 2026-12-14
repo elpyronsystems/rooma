@@ -1,4 +1,5 @@
 const express = require("express");
+const { uuidParams } = require("../middleware/uuidParams");
 const {
   createBooking,
   confirmBooking,
@@ -15,6 +16,7 @@ const { initiatePaymentSchema } = require("../validators/payments.validators");
 const { bookingLimiter, paymentLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
+uuidParams(router);
 
 router.get("/my", requireAuth, getMyBookings);
 router.get("/owner", requireAuth, getOwnerBookings);

@@ -15,17 +15,22 @@ const VALID_PROVIDERS = ["mtn_momo", "telecel_cash", "bank", "paystack"];
  */
 async function attemptDisbursement(payment) {
   try {
+    // Claim the payout exactly once. If two requests both think they just
+    // confirmed this payment, only one gets past this line, so the owner
+    // can never be paid twice for the same booking.
+    const claim = await prisma.payment.updateMany({
+      where: { id: payment.id, disbursementStatus: null },
+      data: { disbursementStatus: "pending" },
+    });
+    if (claim.count !== 1) return;
+
     const booking = await prisma.booking.findUnique({
       where: { id: payment.bookingId },
       include: { listing: { include: { owner: true } } },
     });
     const owner = booking?.listing?.owner;
     if (!owner || !owner.payoutMethod) {
-      await prisma.payment.update({
-        where: { id: payment.id },
-        data: { disbursementStatus: "pending" },
-      });
-      return;
+      return; // stays "pending" for an admin to follow up manually
     }
 
     const adapter = getAdapter(owner.payoutMethod);
@@ -41,17 +46,26 @@ async function attemptDisbursement(payment) {
 
     await prisma.payment.update({
       where: { id: payment.id },
-      data: {
-        disbursementStatus: "pending",
-        disbursementReference: result.reference,
-      },
+      data: { disbursementReference: result.reference },
     });
   } catch (err) {
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: { disbursementStatus: "failed" },
-    });
+    await prisma.payment
+      .update({ where: { id: payment.id }, data: { disbursementStatus: "failed" } })
+      .catch(() => {});
   }
+}
+
+/**
+ * Marks a payment successful only if it wasn't already, and says whether
+ * this call was the one that did it (so only that call triggers the payout).
+ */
+async function markSuccessful(payment, paidAt) {
+  const claim = await prisma.payment.updateMany({
+    where: { id: payment.id, status: { not: "successful" } },
+    data: { status: "successful", paidAt },
+  });
+  const fresh = await prisma.payment.findUnique({ where: { id: payment.id } });
+  return { payment: fresh ?? { ...payment, status: "successful", paidAt }, firstTime: claim.count === 1 };
 }
 
 /**
@@ -87,6 +101,11 @@ async function initiatePayment(req, res, next) {
     }
     if (booking.status !== "confirmed") {
       return res.status(400).json({ error: "This booking isn't confirmed yet, so there's nothing to pay for" });
+    }
+
+    const alreadyPaid = await prisma.payment.findFirst({ where: { bookingId, status: "successful" } });
+    if (alreadyPaid) {
+      return res.status(409).json({ error: "This booking has already been paid." });
     }
 
     let adapter;
@@ -125,6 +144,12 @@ async function initiatePayment(req, res, next) {
         callbackUrl: `${process.env.FRONTEND_URL || ""}/payments`,
         note: `Rooma booking payment — ${booking.listing?.title ?? "listing"}`,
       });
+
+      // Some providers (MTN) issue their own reference. Store it, because
+      // that's what the frontend polls with and what the provider is asked about.
+      if (result.reference && result.reference !== reference) {
+        await prisma.payment.update({ where: { id: payment.id }, data: { providerReference: result.reference } });
+      }
 
       if (result.requiresManualTransfer) {
         const platformSettings = await prisma.platformPayoutSettings.findUnique({ where: { id: "singleton" } });
@@ -207,17 +232,16 @@ async function verifyPaymentByReference(req, res, next) {
     });
 
     if (verification.success) {
-      const updated = await prisma.payment.update({
-        where: { id: payment.id },
-        data: { status: "successful", paidAt: verification.paidAt || new Date() },
-      });
-      attemptDisbursement(updated); // fire-and-forget — never block the seeker's confirmation on this
+      const { payment: updated, firstTime } = await markSuccessful(payment, verification.paidAt || new Date());
+      if (firstTime) attemptDisbursement(updated); // fire-and-forget; never blocks the seeker's confirmation
       return res.json(updated);
     }
 
     if (verification.failed) {
-      const updated = await prisma.payment.update({ where: { id: payment.id }, data: { status: "failed" } });
-      return res.json(updated);
+      // Only a still-pending payment can fail; never flip a successful one.
+      await prisma.payment.updateMany({ where: { id: payment.id, status: "pending" }, data: { status: "failed" } });
+      const latest = await prisma.payment.findUnique({ where: { id: payment.id } });
+      return res.json(latest ?? payment);
     }
 
     res.json(payment);
@@ -270,12 +294,8 @@ async function confirmManualPayment(req, res, next) {
       return res.json(payment);
     }
 
-    const updated = await prisma.payment.update({
-      where: { id },
-      data: { status: "successful", paidAt: new Date() },
-    });
-
-    attemptDisbursement(updated);
+    const { payment: updated, firstTime } = await markSuccessful(payment, new Date());
+    if (firstTime) attemptDisbursement(updated);
     res.json(updated);
   } catch (err) {
     next(err);
