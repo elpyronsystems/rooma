@@ -96,10 +96,10 @@ export function AdminAccessPage() {
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim(),
         password: signupPassword,
-        email: email.trim() || undefined,
+        email: email.trim(),
         gateToken: gateToken ?? "",
       });
-      navigate("/verify", { state: { userId, phoneNumber: phoneNumber.trim() } });
+      navigate("/verify", { state: { userId, email: email.trim() } });
     } catch (err) {
       if (!handleExpired(err)) setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -168,8 +168,8 @@ export function AdminAccessPage() {
                 {fieldErrors.phoneNumber && <span className="field__error">{fieldErrors.phoneNumber}</span>}
               </div>
               <div className="field">
-                <label htmlFor="email">Email (optional)</label>
-                <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <label htmlFor="email">Email</label>
+                <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
               <div className="field">
                 <label htmlFor="signupPassword">Password</label>

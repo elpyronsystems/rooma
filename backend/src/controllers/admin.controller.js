@@ -11,6 +11,8 @@ const USER_SELECT = {
   role: true,
   phoneVerified: true,
   isSuspended: true,
+  emailVerifiedAt: true,
+  providerApprovedAt: true,
   createdAt: true,
 };
 
@@ -40,7 +42,7 @@ const VALID_ROLES = ["seeker", "landlord", "agent", "hotel_manager", "admin"];
 async function updateUser(req, res, next) {
   try {
     const { id } = req.params;
-    const { role, isSuspended } = req.body;
+    const { role, isSuspended, providerApproved } = req.body;
 
     if (id === req.user.id) {
       return res.status(400).json({ error: "You can't change your own account through this panel" });
@@ -55,14 +57,31 @@ async function updateUser(req, res, next) {
       return res.status(404).json({ error: "User not found" });
     }
 
+    // An admin who promotes someone to a provider role has vetted them, so
+    // that counts as approval. An explicit approve/revoke always wins.
+    const PROVIDER_ROLES = ["landlord", "agent", "hotel_manager"];
+    let approvalChange;
+    if (providerApproved !== undefined) approvalChange = providerApproved;
+    else if (role !== undefined && PROVIDER_ROLES.includes(role) && !target.providerApprovedAt) approvalChange = true;
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
         ...(role !== undefined && { role }),
         ...(isSuspended !== undefined && { isSuspended }),
+        ...(approvalChange === true && { providerApprovedAt: new Date() }),
+        ...(approvalChange === false && { providerApprovedAt: null }),
       },
       select: USER_SELECT,
     });
+
+    // Approval puts the provider's waiting listings live; revoking takes
+    // their live ones back down for review.
+    if (approvalChange === true) {
+      await prisma.listing.updateMany({ where: { ownerId: id, status: "pending_review" }, data: { status: "active" } });
+    } else if (approvalChange === false) {
+      await prisma.listing.updateMany({ where: { ownerId: id, status: "active" }, data: { status: "pending_review" } });
+    }
 
     // Suspension or a role change ends the user's existing sessions, so
     // they can't keep acting with their old access.
@@ -72,10 +91,15 @@ async function updateUser(req, res, next) {
 
     await recordAudit({
       actorId: req.user.id,
-      action: isSuspended !== undefined ? (isSuspended ? "user.suspended" : "user.reinstated") : "user.role_changed",
+      action:
+        isSuspended !== undefined
+          ? isSuspended ? "user.suspended" : "user.reinstated"
+          : providerApproved !== undefined
+            ? providerApproved ? "user.provider_approved" : "user.provider_revoked"
+            : "user.role_changed",
       entityType: "user",
       entityId: id,
-      metadata: { role, isSuspended },
+      metadata: { role, isSuspended, providerApproved },
     });
 
     res.json(updated);

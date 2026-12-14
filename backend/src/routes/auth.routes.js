@@ -12,6 +12,7 @@ router.post("/admin-gate", rl.adminGateLimiter, validate(v.adminGateSchema), c.a
 router.post("/admin-login", rl.loginLimiter, validate(v.adminLoginSchema), c.adminLogin);
 router.post("/admin-signup", rl.signupLimiter, validate(v.adminSignupSchema), c.adminSignup);
 router.post("/verify-otp", rl.otpLimiter, validate(v.verifyOtpSchema), c.verifyOtp);
+router.post("/resend-code", rl.otpLimiter, validate(v.resendCodeSchema), c.resendCode);
 router.post("/login", rl.loginLimiter, validate(v.loginSchema), c.login);
 router.post("/oauth", rl.loginLimiter, validate(v.oauthSchema), c.oauthLogin);
 

@@ -9,11 +9,14 @@ import type { ApiIssue } from "./types";
 export class ApiError extends Error {
   statusCode: number;
   issues?: ApiIssue[];
+  /** The rest of the server's error body (e.g. code, userId). */
+  extra?: Record<string, unknown>;
 
-  constructor(statusCode: number, message: string, issues?: ApiIssue[]) {
+  constructor(statusCode: number, message: string, issues?: ApiIssue[], extra?: Record<string, unknown>) {
     super(message);
     this.name = "ApiError";
     this.statusCode = statusCode;
     this.issues = issues;
+    this.extra = extra;
   }
 }

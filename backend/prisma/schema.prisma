@@ -77,6 +77,11 @@ model User {
   passwordHash     String?   @map("password_hash")
   role             UserRole  @default(seeker)
   phoneVerified    Boolean   @default(false) @map("phone_verified")
+  // Set when the signup code sent to the email address was entered correctly.
+  emailVerifiedAt  DateTime? @map("email_verified_at")
+  // Landlords, agents and hotel managers are reviewed by an admin before
+  // their listings go public. Null = not approved yet.
+  providerApprovedAt DateTime? @map("provider_approved_at")
   isSuspended      Boolean   @default(false) @map("is_suspended")
   profilePhotoUrl  String?   @map("profile_photo_url")
   createdAt        DateTime  @default(now()) @map("created_at")

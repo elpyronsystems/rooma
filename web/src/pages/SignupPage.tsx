@@ -59,10 +59,10 @@ export function SignupPage() {
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim(),
         password,
-        email: email.trim() || undefined,
+        email: email.trim(),
         role,
       });
-      navigate("/verify", { state: { userId, phoneNumber: phoneNumber.trim() } });
+      navigate("/verify", { state: { userId, email: email.trim() } });
     } catch (err) {
       if (err instanceof ApiError && err.issues && err.issues.length > 0) {
         const backendErrors: Record<string, string> = {};
@@ -111,8 +111,10 @@ export function SignupPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="email">Email (optional)</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="email">Email</label>
+            <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <span className="field__hint">We'll email you a code to confirm your account.</span>
+            {fieldErrors.email && <span className="field__error">{fieldErrors.email}</span>}
           </div>
 
           <div className="field">

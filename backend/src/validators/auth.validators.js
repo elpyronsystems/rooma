@@ -18,10 +18,12 @@ const passwordSchema = z
 
 const optionalEmail = z.string().trim().toLowerCase().email().max(254).optional().or(z.literal(""));
 
+const requiredEmail = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
+
 const signupSchema = z.object({
   fullName: z.string().trim().min(2, "fullName must be at least 2 characters").max(100),
   phoneNumber: z.string().regex(phoneRegex, "phoneNumber must be a valid 10-digit Ghana number (e.g. 0244000000)"),
-  email: optionalEmail,
+  email: requiredEmail,
   password: passwordSchema,
   role: z.enum(["seeker", "landlord", "agent", "hotel_manager"]).optional(),
 });
@@ -31,7 +33,7 @@ const signupSchema = z.object({
 const adminSignupSchema = z.object({
   fullName: z.string().trim().min(2, "fullName must be at least 2 characters").max(100),
   phoneNumber: z.string().regex(phoneRegex, "phoneNumber must be a valid 10-digit Ghana number (e.g. 0244000000)"),
-  email: optionalEmail,
+  email: requiredEmail,
   password: passwordSchema,
   gateToken: z.string().min(1, "gateToken is required").max(2000),
 });
@@ -42,13 +44,15 @@ const adminGateSchema = z.object({
 
 const verifyOtpSchema = z.object({
   userId: z.string().uuid("userId must be a valid UUID"),
-  code: z.string().regex(/^\d{6}$/, "code must be 6 digits"),
+  code: z.string().trim().min(5, "Enter the code from your email").max(20),
 });
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Enter your phone number, email, or full name").max(254),
   password: z.string().min(1, "password is required").max(128),
 });
+
+const resendCodeSchema = z.object({ userId: z.string().uuid() });
 
 const adminLoginSchema = loginSchema.extend({ gateToken: z.string().min(1).max(2000) });
 
@@ -77,6 +81,7 @@ module.exports = {
   adminSignupSchema,
   adminGateSchema,
   adminLoginSchema,
+  resendCodeSchema,
   verifyOtpSchema,
   loginSchema,
   oauthSchema,

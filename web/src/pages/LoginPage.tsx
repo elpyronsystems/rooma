@@ -33,6 +33,10 @@ export function LoginPage() {
       await login(identifier.trim(), password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
+      if (err instanceof ApiError && err.extra?.code === "VERIFY_REQUIRED" && typeof err.extra.userId === "string") {
+        navigate("/verify", { state: { userId: err.extra.userId, email: err.extra.email, needsNewCode: true } });
+        return;
+      }
       setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);

@@ -17,6 +17,14 @@ const OWNER_SELECT = {
   },
 };
 
+
+/** Admins are always approved; providers need an admin's approval first. */
+async function isApprovedProvider(user) {
+  if (user.role === "admin") return true;
+  const row = await prisma.user.findUnique({ where: { id: user.id }, select: { providerApprovedAt: true } });
+  return Boolean(row?.providerApprovedAt);
+}
+
 /**
  * POST /api/listings
  * Creates a listing for the authenticated user (landlord/agent/hotel_manager).
@@ -35,6 +43,10 @@ async function createListing(req, res, next) {
       return res.status(400).json({ error: "type, title, and price are required" });
     }
 
+    // A provider an admin hasn't approved yet can prepare listings, but they
+    // stay out of public view (pending_review) until approval.
+    const approved = await isApprovedProvider(req.user);
+
     const listing = await prisma.listing.create({
       data: {
         ownerId: req.user.id,
@@ -52,7 +64,7 @@ async function createListing(req, res, next) {
         // nothing ever promotes to "active") made every new listing
         // invisible on Home/Hotels/Properties/Hostels/Explore. Revisit
         // this once an admin review flow exists.
-        status: "active",
+        status: approved ? "active" : "pending_review",
         ...(type === "hostel" && hostelDetails
           ? { hostelDetails: { create: hostelDetails } }
           : {}),
@@ -199,6 +211,8 @@ async function updateListing(req, res, next) {
       hostelDetails, hotelDetails, rentalDetails, saleDetails,
     } = req.body;
 
+    const approved = isAdmin || (await isApprovedProvider(req.user));
+
     const baseData = {
       ...(title !== undefined && { title }),
       ...(description !== undefined && { description }),
@@ -213,7 +227,10 @@ async function updateListing(req, res, next) {
       // An owner also can't bring back a listing that moderation has taken
       // down (archived / pending review / draft): only admins can.
       ...(status !== undefined &&
-        (isAdmin || (["active", "inactive"].includes(status) && ["active", "inactive"].includes(listing.status))) && { status }),
+        (isAdmin ||
+          (["active", "inactive"].includes(status) &&
+            ["active", "inactive"].includes(listing.status) &&
+            (status === "inactive" || approved))) && { status }),
     };
 
     const detailUpdate = {};

@@ -155,7 +155,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       data && typeof data === "object" && Array.isArray((data as { issues?: unknown }).issues)
         ? (data as { issues: ApiError["issues"] }).issues
         : undefined;
-    throw new ApiError(response.status, message, issues);
+    const extra = data && typeof data === "object" ? (data as Record<string, unknown>) : undefined;
+    throw new ApiError(response.status, message, issues, extra);
   }
 
   return data as T;

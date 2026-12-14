@@ -6,6 +6,10 @@ export interface User {
   phoneNumber?: string;
   email?: string;
   role: UserRole;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  /** Landlords, agents and hotel managers need an admin's approval before their listings go public. */
+  providerApproved?: boolean;
 }
 
 export interface ApiIssue {

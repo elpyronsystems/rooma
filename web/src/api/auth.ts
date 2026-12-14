@@ -19,7 +19,7 @@ export async function signup(params: {
   fullName: string;
   phoneNumber: string;
   password: string;
-  email?: string;
+  email: string;
   role: UserRole;
 }): Promise<string> {
   const response = await apiClient.post<SignupResponse>("/auth/signup", params, false);
@@ -30,7 +30,7 @@ export async function adminSignup(params: {
   fullName: string;
   phoneNumber: string;
   password: string;
-  email?: string;
+  email: string;
   gateToken: string;
 }): Promise<string> {
   const response = await apiClient.post<SignupResponse>("/auth/admin-signup", params, false);
@@ -39,6 +39,10 @@ export async function adminSignup(params: {
 
 export async function verifyOtp(userId: string, code: string): Promise<void> {
   await apiClient.post("/auth/verify-otp", { userId, code }, false);
+}
+
+export async function resendCode(userId: string): Promise<void> {
+  await apiClient.post("/auth/resend-code", { userId }, false);
 }
 
 /** First gate for the admin area: trade the access code for a 15-minute pass. */

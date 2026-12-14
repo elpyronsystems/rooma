@@ -5,6 +5,8 @@ const { verifyOAuthIdToken } = require("../utils/oauth");
 const { verifyAccessToken } = require("../utils/jwt");
 const { recordAudit } = require("../utils/audit");
 const { sendPasswordResetEmail, sendSecurityNotice } = require("../utils/securityEmails");
+const { sendOtpEmail } = require("../utils/email");
+const { generateCode, hashCode, codesMatch } = require("../utils/otp");
 const {
   createSession,
   rotateSession,
@@ -65,6 +67,29 @@ function audit(user, action, req, metadata = {}) {
 
 const normaliseEmail = (email) => (email ? email.trim().toLowerCase() : null);
 
+/**
+ * Creates a fresh signup code for a user and emails it. The code is stored
+ * hashed. Returns whether the email went out (the person can ask for
+ * another one if it didn't).
+ */
+async function issueSignupCode(user) {
+  const code = generateCode();
+  // Only the newest code counts: close any older unused ones.
+  await prisma.smsVerification.updateMany({
+    where: { userId: user.id, verifiedAt: null },
+    data: { expiresAt: new Date() },
+  });
+  await prisma.smsVerification.create({
+    data: { userId: user.id, code: hashCode(code), purpose: "signup", expiresAt: new Date(Date.now() + OTP.ttl) },
+  });
+  const result = await sendOtpEmail(user.email, user.fullName, code).catch(() => ({ sent: false }));
+  if (!result?.sent && process.env.NODE_ENV !== "production") {
+    // Local development only: lets you sign up without an email service.
+    console.log(`[dev] signup code for ${user.email}: ${code}`);
+  }
+  return Boolean(result?.sent);
+}
+
 async function createUserWithOtp(data) {
   const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
   const user = await prisma.user.create({
@@ -77,11 +102,7 @@ async function createUserWithOtp(data) {
       passwordChangedAt: new Date(),
     },
   });
-  await prisma.smsVerification.create({
-    data: { userId: user.id, code: generateOtp(), purpose: "signup", expiresAt: new Date(Date.now() + OTP.ttl) },
-  });
-  // TODO: send the code via Hubtel SMS once connected. Until then codes
-  // are read from the sms_verifications table by support staff.
+  await issueSignupCode(user);
   return user;
 }
 
@@ -109,7 +130,7 @@ async function signup(req, res, next) {
     const user = await createUserWithOtp({ fullName, phoneNumber, email, password, role: role || "seeker" });
 
     res.status(201).json({
-      message: "Signup successful. Enter the SMS code sent to your phone to verify your account.",
+      message: "Signup successful. Enter the code we emailed you to verify your account.",
       userId: user.id,
     });
   } catch (err) {
@@ -202,7 +223,7 @@ async function adminSignup(req, res, next) {
     await audit(user, "auth.admin_self_signup", req);
 
     res.status(201).json({
-      message: "Admin account created. Enter the SMS code sent to your phone to verify your account.",
+      message: "Admin account created. Enter the code we emailed you to verify your account.",
       userId: user.id,
     });
   } catch (err) {
@@ -219,34 +240,67 @@ async function verifyOtp(req, res, next) {
     const { userId, code } = req.body;
 
     const verification = await prisma.smsVerification.findFirst({
-      where: { userId, verifiedAt: null },
+      where: { userId, verifiedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: "desc" },
     });
 
     if (!verification) {
-      return res.status(400).json({ error: "Invalid verification code" });
+      return res.status(400).json({ error: "That code is invalid or has expired. Request a new one." });
     }
-    if (verification.expiresAt < new Date()) {
-      return res.status(400).json({ error: "Verification code has expired" });
-    }
-    if ((verification.attempts ?? 0) >= OTP.maxAttempts) {
+
+    // Count the attempt BEFORE checking the code, in one atomic step, so a
+    // burst of parallel guesses can't squeeze extra tries past the limit.
+    const counted = await prisma.smsVerification.updateMany({
+      where: { id: verification.id, attempts: { lt: OTP.maxAttempts } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (counted.count !== 1) {
       return res.status(400).json({ error: "Too many wrong attempts. Please request a new code." });
     }
 
-    if (!safeEqual(code, verification.code)) {
-      await prisma.smsVerification.update({
-        where: { id: verification.id },
-        data: { attempts: { increment: 1 } },
-      });
-      return res.status(400).json({ error: "Invalid verification code" });
+    if (!codesMatch(code, verification.code)) {
+      return res.status(400).json({ error: "That code is invalid or has expired. Request a new one." });
     }
 
     await prisma.$transaction([
       prisma.smsVerification.update({ where: { id: verification.id }, data: { verifiedAt: new Date() } }),
-      prisma.user.update({ where: { id: userId }, data: { phoneVerified: true } }),
+      prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } }),
     ]);
 
-    res.json({ message: "Phone number verified successfully" });
+    res.json({ message: "Email verified successfully" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * POST /api/auth/resend-code
+ * Sends a new code to an account that hasn't verified yet. The answer is
+ * always the same, so this can't be used to find out which accounts exist.
+ */
+async function resendCode(req, res, next) {
+  try {
+    const { userId } = req.body;
+    const generic = { message: "If that account is waiting for verification, a new code is on its way." };
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.emailVerifiedAt || user.phoneVerified || !user.email) {
+      return res.json(generic);
+    }
+
+    const recent = await prisma.smsVerification.findMany({
+      where: { userId, purpose: "signup", createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (recent.length >= OTP.maxPerHour) {
+      return res.status(429).json({ error: "Too many codes requested. Please try again in an hour." });
+    }
+    if (recent[0] && Date.now() - recent[0].createdAt.getTime() < OTP.resendCooldown) {
+      return res.status(429).json({ error: "Please wait a minute before asking for another code." });
+    }
+
+    await issueSignupCode(user);
+    res.json(generic);
   } catch (err) {
     next(err);
   }
@@ -344,8 +398,13 @@ async function login(req, res, next) {
       return res.status(401).json({ error: "Invalid login details" });
     }
 
-    if (!user.phoneVerified) {
-      return res.status(403).json({ error: "Please verify your phone number before logging in" });
+    if (!user.phoneVerified && !user.emailVerifiedAt) {
+      return res.status(403).json({
+        error: "Please verify your email before logging in. Check your inbox for the code.",
+        code: "VERIFY_REQUIRED",
+        userId: user.id,
+        email: user.email,
+      });
     }
     if (user.isSuspended) {
       return res.status(403).json({ error: "This account has been suspended. Contact support for help." });
@@ -710,6 +769,7 @@ async function oauthLogin(req, res, next) {
           email,
           role: "seeker",
           phoneVerified: true,
+          emailVerifiedAt: new Date(),
           oauthProvider: provider,
           oauthSubject: subject,
         },
@@ -736,6 +796,7 @@ module.exports = {
   signup,
   adminSignup,
   adminGate,
+  resendCode,
   adminLogin,
   verifyOtp,
   login,

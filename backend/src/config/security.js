@@ -40,7 +40,16 @@ const REAUTH_WINDOW = 10 * MINUTE;
 
 // How often a request refreshes a session's "last active" time.
 const ACTIVITY_WRITE_INTERVAL = 60 * 1000;
-const OTP = { maxAttempts: 5, ttl: 10 * MINUTE };
+// Signup codes: 8 characters from an alphabet without look-alikes (no 0/O,
+// 1/I/L), so ~1 trillion combinations, valid 10 minutes, 5 wrong tries each.
+const OTP = {
+  length: 8,
+  alphabet: "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+  maxAttempts: 5,
+  ttl: 10 * MINUTE,
+  resendCooldown: 60 * 1000,
+  maxPerHour: 5,
+};
 const PASSWORD_RESET_TTL = 30 * MINUTE;
 const BCRYPT_ROUNDS = 12;
 

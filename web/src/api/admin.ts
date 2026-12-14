@@ -8,6 +8,8 @@ export interface AdminUser {
   phoneNumber?: string;
   role: UserRole;
   phoneVerified: boolean;
+  emailVerifiedAt?: string | null;
+  providerApprovedAt?: string | null;
   isSuspended: boolean;
   createdAt: string;
 }
@@ -18,7 +20,7 @@ export async function getUsers(): Promise<AdminUser[]> {
 
 export async function updateUser(
   id: string,
-  params: { role?: UserRole; isSuspended?: boolean }
+  params: { role?: UserRole; isSuspended?: boolean; providerApproved?: boolean }
 ): Promise<AdminUser> {
   return apiClient.patch<AdminUser>(`/admin/users/${id}`, params);
 }

@@ -7,7 +7,10 @@ const { hashToken } = require("../src/utils/sessions");
 
 jest.mock("@prisma/client", () => ({ Prisma: { TransactionIsolationLevel: { Serializable: "Serializable" } } }));
 jest.mock("../src/utils/oauth", () => ({ verifyOAuthIdToken: jest.fn() }));
-jest.mock("../src/utils/email", () => ({ sendEmail: jest.fn().mockResolvedValue({ sent: true }) }));
+jest.mock("../src/utils/email", () => {
+  const sendEmail = jest.fn().mockResolvedValue({ sent: true });
+  return { sendEmail, sendOtpEmail: jest.fn((to, name, code) => sendEmail({ to, text: `Hi ${name}, your Rooma verification code is ${code}.` })) };
+});
 const { verifyOAuthIdToken } = require("../src/utils/oauth");
 
 const now = Date.now();
@@ -217,6 +220,7 @@ describe("login protections", () => {
     const res = await withUa(realRequest(app)).post("/api/auth/admin-signup").send({
       fullName: "Eve",
       phoneNumber: "0244000002",
+      email: "eve@example.com",
       password: "Str0ng!Passphrase",
       gateToken: "not-a-real-token",
     });
@@ -232,7 +236,9 @@ describe("Admin access-code gate", () => {
   beforeEach(() => { savedCode = process.env.ADMIN_ACCESS_CODE; process.env.ADMIN_ACCESS_CODE = CODE; });
   afterEach(() => { process.env.ADMIN_ACCESS_CODE = savedCode; });
 
-  const gate = (accessCode) => withUa(realRequest(app)).post("/api/auth/admin-gate").send({ accessCode });
+  let n = 0;
+  // Each call comes from its own IP so the per-IP limit doesn't trip across tests.
+  const gate = (accessCode) => withUa(realRequest(app)).post("/api/auth/admin-gate").set("X-Forwarded-For", `198.51.100.${++n}`).send({ accessCode });
 
   it("rejects a wrong code and accepts the right one", async () => {
     expect((await gate("wrong-code")).status).toBe(403);
@@ -270,19 +276,174 @@ describe("Admin access-code gate", () => {
   });
 });
 
-describe("OTP brute force", () => {
+describe("signup codes (email)", () => {
+  const { hashCode, generateCode } = require("../src/utils/otp");
+  const row = (over = {}) => ({ id: "v1", code: hashCode("K7M2QX9P"), createdAt: new Date(now - 120000), expiresAt: new Date(now + 60000), ...over });
+
+  it("stores only a hash and emails the plain code", async () => {
+    const { sendEmail } = require("../src/utils/email");
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findFirst.mockResolvedValue(null);
+    prisma.user.create.mockResolvedValue({ id: USER.id, fullName: "Ama Mensah", email: "ama@example.com" });
+    const res = await withUa(realRequest(app)).post("/api/auth/signup").send({
+      fullName: "Ama Mensah", phoneNumber: "0244000009", email: "ama@example.com", password: "Str0ng!Passphrase",
+    });
+    expect(res.status).toBe(201);
+    const stored = prisma.smsVerification.create.mock.calls[0][0].data.code;
+    expect(stored).toMatch(/^[a-f0-9]{64}$/);
+    const mailed = sendEmail.mock.calls[0][0];
+    const code = (mailed.text.match(/code is ([A-Z0-9]+)\./) || [])[1];
+    expect(code).toHaveLength(8);
+    expect(hashCode(code)).toBe(stored);
+  });
+
+  it("requires an email address to sign up", async () => {
+    const res = await withUa(realRequest(app)).post("/api/auth/signup").send({
+      fullName: "Ama Mensah", phoneNumber: "0244000009", password: "Str0ng!Passphrase",
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("codes are 8 characters from the safe alphabet", () => {
+    for (let i = 0; i < 200; i++) expect(generateCode()).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/);
+  });
+
+  it("accepts the right code, typed in any case or with spaces", async () => {
+    prisma.smsVerification.findFirst.mockResolvedValue(row());
+    prisma.smsVerification.updateMany.mockResolvedValue({ count: 1 });
+    prisma.$transaction.mockResolvedValue([]);
+    const res = await withUa(realRequest(app)).post("/api/auth/verify-otp").send({ userId: USER.id, code: " k7m2 qx9p " });
+    expect(res.status).toBe(200);
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { emailVerifiedAt: expect.any(Date) } }));
+  });
+
   it("stops accepting guesses after 5 wrong attempts", async () => {
-    prisma.smsVerification.findFirst.mockResolvedValue({ id: "v1", code: "123456", attempts: 5, expiresAt: new Date(now + 60000) });
-    const res = await withUa(realRequest(app)).post("/api/auth/verify-otp").send({ userId: USER.id, code: "123456" });
+    prisma.smsVerification.findFirst.mockResolvedValue(row());
+    prisma.smsVerification.updateMany.mockResolvedValue({ count: 0 }); // attempts already at the limit
+    const res = await withUa(realRequest(app)).post("/api/auth/verify-otp").send({ userId: USER.id, code: "K7M2QX9P" });
     expect(res.status).toBe(400);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it("counts a wrong guess", async () => {
-    prisma.smsVerification.findFirst.mockResolvedValue({ id: "v1", code: "123456", attempts: 0, expiresAt: new Date(now + 60000) });
-    const res = await withUa(realRequest(app)).post("/api/auth/verify-otp").send({ userId: USER.id, code: "654321" });
+  it("counts the attempt before it checks the code, and rejects a wrong one", async () => {
+    prisma.smsVerification.findFirst.mockResolvedValue(row());
+    prisma.smsVerification.updateMany.mockResolvedValue({ count: 1 });
+    const res = await withUa(realRequest(app)).post("/api/auth/verify-otp").send({ userId: USER.id, code: "AAAAAAAA" });
     expect(res.status).toBe(400);
-    expect(prisma.smsVerification.update).toHaveBeenCalledWith(expect.objectContaining({ data: { attempts: { increment: 1 } } }));
+    expect(prisma.smsVerification.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { attempts: { increment: 1 } } }));
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("will not use an expired code", async () => {
+    prisma.smsVerification.findFirst.mockResolvedValue(null); // the query only returns unexpired codes
+    const res = await withUa(realRequest(app)).post("/api/auth/verify-otp").send({ userId: USER.id, code: "K7M2QX9P" });
+    expect(res.status).toBe(400);
+    expect(prisma.smsVerification.findFirst.mock.calls[0][0].where.expiresAt).toBeDefined();
+  });
+
+  it("resend: answers the same for unknown accounts, and sends nothing", async () => {
+    const { sendEmail } = require("../src/utils/email");
+    prisma.user.findUnique.mockResolvedValue(null);
+    const res = await withUa(realRequest(app)).post("/api/auth/resend-code").send({ userId: USER.id });
+    expect(res.status).toBe(200);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("resend: waits a minute between codes, and caps codes per hour", async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: USER.id, email: "ama@example.com", emailVerifiedAt: null, phoneVerified: false });
+    prisma.smsVerification.findMany.mockResolvedValue([{ createdAt: new Date(now - 10000) }]);
+    expect((await withUa(realRequest(app)).post("/api/auth/resend-code").send({ userId: USER.id })).status).toBe(429);
+    prisma.smsVerification.findMany.mockResolvedValue(Array.from({ length: 5 }, (_, i) => ({ createdAt: new Date(now - 120000 * (i + 1)) })));
+    expect((await withUa(realRequest(app)).post("/api/auth/resend-code").send({ userId: USER.id })).status).toBe(429);
+  });
+
+  it("resend: gives a fresh code and closes the old ones", async () => {
+    const { sendEmail } = require("../src/utils/email");
+    prisma.user.findUnique.mockResolvedValue({ id: USER.id, fullName: "Ama", email: "ama@example.com", emailVerifiedAt: null, phoneVerified: false });
+    prisma.smsVerification.findMany.mockResolvedValue([{ createdAt: new Date(now - 120000) }]);
+    const res = await withUa(realRequest(app)).post("/api/auth/resend-code").send({ userId: USER.id });
+    expect(res.status).toBe(200);
+    expect(prisma.smsVerification.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: USER.id, verifiedAt: null } }));
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("login is refused until the email is verified, and says where to go", async () => {
+    const hash = await bcrypt.hash("Correct#Horse9", 4);
+    prisma.user.findUnique.mockResolvedValue({ ...USER, passwordHash: hash, phoneVerified: false, emailVerifiedAt: null, isSuspended: false });
+    const res = await withUa(realRequest(app)).post("/api/auth/login").send({ identifier: "0244000000", password: "Correct#Horse9" });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("VERIFY_REQUIRED");
+    expect(prisma.session.create).not.toHaveBeenCalled();
+  });
+
+  it("login works once the email is verified", async () => {
+    const hash = await bcrypt.hash("Correct#Horse9", 4);
+    prisma.user.findUnique.mockResolvedValue({ ...USER, passwordHash: hash, phoneVerified: false, emailVerifiedAt: new Date(), isSuspended: false });
+    prisma.session.create.mockResolvedValue({ id: "s", expiresAt: new Date(now + 86400000) });
+    const res = await withUa(realRequest(app)).post("/api/auth/login").send({ identifier: "0244000000", password: "Correct#Horse9" });
+    expect(res.status).toBe(200);
+    expect(res.body.user.emailVerified).toBe(true);
+  });
+});
+
+describe("provider approval", () => {
+  const ADMIN_ID = "33333333-3333-4333-8333-333333333333";
+  const PROVIDER = "22222222-2222-4222-8222-222222222222";
+  const asUser = (id, role) => {
+    prisma.session.findUnique.mockResolvedValue({ ...activeSession(), user: { id, role, phoneNumber: "0244000000", isSuspended: false } });
+    return `Bearer ${signAccessToken({ id, role, phoneNumber: "0244000000" }, "sess-1")}`;
+  };
+  const listingBody = { type: "rental", title: "Two bedroom flat", price: 1500 };
+
+  it("a provider who isn't approved yet gets their listing held for review", async () => {
+    const auth = asUser(PROVIDER, "landlord");
+    prisma.user.findUnique.mockResolvedValue({ providerApprovedAt: null });
+    prisma.listing.create.mockResolvedValue({ id: "l1" });
+    await withUa(realRequest(app)).post("/api/listings").set("Authorization", auth).send(listingBody);
+    expect(prisma.listing.create.mock.calls[0][0].data.status).toBe("pending_review");
+  });
+
+  it("an approved provider goes live straight away", async () => {
+    const auth = asUser(PROVIDER, "landlord");
+    prisma.user.findUnique.mockResolvedValue({ providerApprovedAt: new Date() });
+    prisma.listing.create.mockResolvedValue({ id: "l1" });
+    await withUa(realRequest(app)).post("/api/listings").set("Authorization", auth).send(listingBody);
+    expect(prisma.listing.create.mock.calls[0][0].data.status).toBe("active");
+  });
+
+  it("an unapproved provider can't switch a listing on themselves", async () => {
+    const auth = asUser(PROVIDER, "landlord");
+    prisma.listing.findUnique.mockResolvedValue({ id: "l1", ownerId: PROVIDER, type: "rental", status: "inactive" });
+    prisma.user.findUnique.mockResolvedValue({ providerApprovedAt: null });
+    prisma.listing.update.mockResolvedValue({ id: "l1", media: [] });
+    await withUa(realRequest(app)).patch("/api/listings/44444444-4444-4444-8444-444444444444").set("Authorization", auth).send({ status: "active" });
+    expect(prisma.listing.update.mock.calls[0][0].data).not.toHaveProperty("status");
+  });
+
+  it("an admin approving a provider puts their waiting listings live", async () => {
+    const auth = asUser(ADMIN_ID, "admin");
+    prisma.user.findUnique.mockResolvedValue({ id: PROVIDER, role: "landlord", providerApprovedAt: null });
+    prisma.user.update.mockResolvedValue({ id: PROVIDER });
+    prisma.listing.updateMany = jest.fn().mockResolvedValue({ count: 2 });
+    const res = await withUa(realRequest(app)).patch(`/api/admin/users/${PROVIDER}`).set("Authorization", auth).send({ providerApproved: true });
+    expect(res.status).toBe(200);
+    expect(prisma.user.update.mock.calls[0][0].data.providerApprovedAt).toBeInstanceOf(Date);
+    expect(prisma.listing.updateMany).toHaveBeenCalledWith({ where: { ownerId: PROVIDER, status: "pending_review" }, data: { status: "active" } });
+  });
+
+  it("revoking approval takes live listings back for review", async () => {
+    const auth = asUser(ADMIN_ID, "admin");
+    prisma.user.findUnique.mockResolvedValue({ id: PROVIDER, role: "landlord", providerApprovedAt: new Date() });
+    prisma.user.update.mockResolvedValue({ id: PROVIDER });
+    prisma.listing.updateMany = jest.fn().mockResolvedValue({ count: 2 });
+    await withUa(realRequest(app)).patch(`/api/admin/users/${PROVIDER}`).set("Authorization", auth).send({ providerApproved: false });
+    expect(prisma.listing.updateMany).toHaveBeenCalledWith({ where: { ownerId: PROVIDER, status: "active" }, data: { status: "pending_review" } });
+  });
+
+  it("only admins can approve", async () => {
+    const auth = asUser(PROVIDER, "landlord");
+    const res = await withUa(realRequest(app)).patch(`/api/admin/users/${PROVIDER}`).set("Authorization", auth).send({ providerApproved: true });
+    expect(res.status).toBe(403);
   });
 });
 
@@ -409,8 +570,8 @@ describe("session hijack protection", () => {
     prisma.session.create.mockResolvedValue({ id: "new", expiresAt: new Date(now + 3600000) });
     prisma.session.findMany.mockResolvedValue([{ id: "new" }, { id: "old-laptop" }]);
     process.env.ADMIN_ACCESS_CODE = "a-long-random-admin-code-123";
-    const gate = await withUa(realRequest(app)).post("/api/auth/admin-gate").send({ accessCode: "a-long-random-admin-code-123" });
-    const res = await withUa(realRequest(app)).post("/api/auth/admin-login").send({ identifier: "0244000000", password: "Correct#Horse9", gateToken: gate.body.gateToken });
+    const gate = await withUa(realRequest(app)).post("/api/auth/admin-gate").set("X-Forwarded-For", "198.51.100.200").send({ accessCode: "a-long-random-admin-code-123" });
+    const res = await withUa(realRequest(app)).post("/api/auth/admin-login").set("X-Forwarded-For", "198.51.100.201").send({ identifier: "0244000000", password: "Correct#Horse9", gateToken: gate.body.gateToken });
     expect(res.status).toBe(200);
     expect(prisma.session.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: { in: ["old-laptop"] } }, data: expect.objectContaining({ revokeReason: "session_limit" }) })
@@ -477,7 +638,7 @@ describe("stronger passwords", () => {
     prisma.user.findUnique.mockResolvedValue(null);
     const res = await withUa(realRequest(app))
       .post("/api/auth/signup")
-      .send({ fullName: "Kofi Boateng", phoneNumber: "0244000003", password: "Boateng#2026x" });
+      .send({ fullName: "Kofi Boateng", phoneNumber: "0244000003", email: "kofi@example.com", password: "Boateng#2026x" });
     expect(res.status).toBe(400);
     expect(res.body.issues[0].message).toMatch(/name/);
   });

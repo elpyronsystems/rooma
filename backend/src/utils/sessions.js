@@ -204,6 +204,10 @@ function publicUser(user) {
     role: user.role,
     phoneNumber: user.phoneNumber,
     email: user.email,
+    emailVerified: Boolean(user.emailVerifiedAt),
+    phoneVerified: Boolean(user.phoneVerified),
+    // Providers (landlord / agent / hotel manager) are reviewed by an admin.
+    providerApproved: Boolean(user.providerApprovedAt) || user.role === "admin" || user.role === "seeker",
   };
 }
 

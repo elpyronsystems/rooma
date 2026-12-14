@@ -79,6 +79,13 @@ export function MyListingsPage() {
           </p>
         )}
 
+        {user && isOwnerRole && user.providerApproved === false && (
+          <p className="category-status">
+            <strong>Your account is waiting for approval.</strong> You can add listings now, but they stay hidden
+            until a Rooma admin approves your account. Uploading your ownership documents helps this go faster.
+          </p>
+        )}
+
         {user && isOwnerRole && isLoading && <p className="category-status">Loading your listings…</p>}
 
         {user && isOwnerRole && !isLoading && loadError && (
