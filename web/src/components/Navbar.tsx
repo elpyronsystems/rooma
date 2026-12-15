@@ -87,12 +87,14 @@ export function Navbar() {
 
         {user ? (
           <>
-            <NotificationBell />
+            {user.role !== "admin" && <NotificationBell />}
+            {user.role !== "admin" && (
             <Link to="/saved" className="navbar__icon-btn" aria-label="Saved listings">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M12 21s-7.5-4.6-10-9.1C.6 8.4 2.4 5 6 5c2 0 3.6 1.1 4.5 2.4C11.4 6.1 13 5 15 5c3.6 0 5.4 3.4 4 6.9C19.5 16.4 12 21 12 21Z" />
               </svg>
             </Link>
+            )}
 
             <div className="navbar__user-wrap">
               <button
@@ -109,6 +111,12 @@ export function Navbar() {
 
               {menuOpen && (
                 <div className="navbar__dropdown">
+                  {user.role === "admin" ? (
+                    <button type="button" onClick={() => goTo("/admin")}>
+                      {t("nav.adminPanel")}
+                    </button>
+                  ) : (
+                  <>
                   <button type="button" onClick={() => goTo("/bookings")}>
                     {t("nav.myBookings")}
                   </button>
@@ -158,16 +166,13 @@ export function Navbar() {
                       <button type="button" onClick={() => goTo("/owner/payout-settings")}>
                         {t("nav.payoutSettings")}
                       </button>
-                      {user.role === "admin" && (
-                        <button type="button" onClick={() => goTo("/admin")}>
-                          {t("nav.adminPanel")}
-                        </button>
-                      )}
                     </>
                   ) : (
                     <button type="button" onClick={() => goTo("/payments")}>
                       {t("nav.payments")}
                     </button>
+                  )}
+                  </>
                   )}
 
                   <button type="button" onClick={() => goTo("/account/security")}>

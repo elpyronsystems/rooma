@@ -11,7 +11,7 @@ const router = express.Router({ mergeParams: true });
 uuidParams(router);
 
 // Seekers (and admins) ask for viewings and start chats; providers answer.
-router.post("/viewings", requireAuth, requireRole("seeker", "admin"), viewingLimiter, validate(createViewingSchema), requestViewing);
-router.post("/conversations", requireAuth, requireRole("seeker", "admin"), messageLimiter, validate(startConversationSchema), startConversation);
+router.post("/viewings", requireAuth, requireRole("seeker"), viewingLimiter, validate(createViewingSchema), requestViewing);
+router.post("/conversations", requireAuth, requireRole("seeker"), messageLimiter, validate(startConversationSchema), startConversation);
 
 module.exports = router;

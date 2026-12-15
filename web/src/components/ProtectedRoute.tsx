@@ -8,5 +8,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   if (!user) {
     return <Navigate to="/login" replace state={{ redirectTo: location.pathname }} />;
   }
+  // Admins only see the admin area (and their own account security page).
+  if (user.role === "admin") {
+    return <Navigate to="/admin" replace />;
+  }
   return <>{children}</>;
 }

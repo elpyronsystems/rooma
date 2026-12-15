@@ -23,7 +23,7 @@ router.get("/owner", requireAuth, getOwnerBookings);
 // Only seekers (and admins, for support purposes) can request a booking -
 // landlords/agents/hotel managers are on the confirming side of a booking,
 // not the requesting side.
-router.post("/", bookingLimiter, requireAuth, requireRole("seeker", "admin"), validate(createBookingSchema), createBooking);
+router.post("/", bookingLimiter, requireAuth, requireRole("seeker"), validate(createBookingSchema), createBooking);
 router.patch("/:id/confirm", requireAuth, confirmBooking);
 router.patch("/:id/reject", requireAuth, rejectBooking);
 router.patch("/:id/cancel", requireAuth, cancelBooking);
