@@ -13,6 +13,8 @@ const {
 } = require("../controllers/admin.controller");
 const { adminList: adminListTestimonials, adminReview: adminReviewTestimonial } = require("../controllers/testimonials.controller");
 const { reviewTestimonialSchema } = require("../validators/testimonials.validators");
+const { adminListReports, adminReviewReport } = require("../controllers/reports.controller");
+const { reviewReportSchema } = require("../validators/reports.validators");
 const { getPlatformPayoutSettings, updatePlatformPayoutSettings } = require("../controllers/payout.controller");
 const { requireAuth, requireRole, requireReauth } = require("../middleware/auth");
 const { passwordLimiter } = require("../middleware/rateLimit");
@@ -42,6 +44,9 @@ router.get("/analytics", getAnalytics);
 
 router.get("/testimonials", adminListTestimonials);
 router.patch("/testimonials/:id", validate(reviewTestimonialSchema), adminReviewTestimonial);
+
+router.get("/reports", adminListReports);
+router.patch("/reports/:id", validate(reviewReportSchema), adminReviewReport);
 
 router.get("/payout-settings", getPlatformPayoutSettings);
 router.patch("/payout-settings", passwordLimiter, requireReauth, validate(payoutSettingsSchema), updatePlatformPayoutSettings);

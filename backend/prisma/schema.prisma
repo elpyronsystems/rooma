@@ -95,6 +95,7 @@ model User {
   totpLastStep     Int?      @map("totp_last_step")
   mfaRecoveryHashes String[] @default([]) @map("mfa_recovery_hashes")
   passkeys         WebauthnCredential[]
+  listingReports   ListingReport[]
   isSuspended      Boolean   @default(false) @map("is_suspended")
   profilePhotoUrl  String?   @map("profile_photo_url")
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -204,6 +205,7 @@ model Listing {
   bookings        Booking[]
   ratings         Rating[]
   savedBy         SavedListing[]
+  reports         ListingReport[]
 
   @@map("listings")
 }
@@ -510,4 +512,21 @@ model WebauthnCredential {
 
   @@index([userId])
   @@map("webauthn_credentials")
+}
+
+model ListingReport {
+  id         String    @id @default(uuid())
+  listingId  String    @map("listing_id")
+  listing    Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporterId String    @map("reporter_id")
+  reporter   User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  details    String?
+  status     String    @default("open")
+  resolvedAt DateTime? @map("resolved_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@unique([listingId, reporterId])
+  @@index([status, createdAt])
+  @@map("listing_reports")
 }

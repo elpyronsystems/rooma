@@ -69,7 +69,10 @@ export interface OwnerContact {
   contactWhatsapp?: string;
 }
 
+export type BadgeKey = "verified_provider" | "documents_verified" | "institution" | "top_rated";
+
 export interface Listing {
+  badges?: BadgeKey[];
   id: string;
   type: "hostel" | "hotel" | "rental" | "sale";
   title: string;
@@ -100,7 +103,9 @@ export interface Rating {
   rating: number;
   comment?: string;
   createdAt: string;
-  user?: { id: string; fullName: string; profilePhotoUrl?: string };
+  /** Every public review comes from a confirmed booking. */
+  verifiedStay?: boolean;
+  user?: { fullName: string };
 }
 
 export interface Booking {

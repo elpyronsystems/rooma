@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { Badges } from "./Badges";
 import type { Listing } from "../api/types";
 import { StarRating } from "./StarRating";
 import "./HotelCard.css";
@@ -89,6 +90,7 @@ export function HotelCard({ listing, gradient, badge }: HotelCardProps) {
         </p>
         <p className="hotel-card__title">{listing.title}</p>
         <p className="hotel-card__location">{listing.address || "Location not specified"}</p>
+        <Badges badges={listing.badges} />
 
         {amenities.length > 0 && (
           <div className="hotel-card__amenities">

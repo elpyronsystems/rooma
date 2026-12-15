@@ -1,6 +1,7 @@
 const prisma = require("../config/prisma");
 const { attachSignedUrlsToListing, attachSignedUrlsToListings } = require("../utils/mediaUrls");
 const { recordAudit } = require("../utils/audit");
+const { applyBadges, BADGE_INCLUDE, BADGE_OWNER_FIELDS } = require("../utils/badges");
 
 // Public contact fields to show on a listing so seekers can reach the
 // provider — excludes passwordHash and anything else sensitive.
@@ -17,6 +18,9 @@ const OWNER_SELECT = {
   },
 };
 
+
+// Same public fields, plus what the badges are computed from (removed before responding).
+const OWNER_SELECT_WITH_BADGE_FIELDS = { select: { ...OWNER_SELECT.select, ...BADGE_OWNER_FIELDS } };
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -139,7 +143,7 @@ async function searchListings(req, res, next) {
 
     const listings = await prisma.listing.findMany({
       where,
-      include: { media: { orderBy: [{ isCover: "desc" }, { displayOrder: "asc" }] }, hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT },
+      include: { media: { orderBy: [{ isCover: "desc" }, { displayOrder: "asc" }] }, hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT_WITH_BADGE_FIELDS, ...BADGE_INCLUDE },
       orderBy: { createdAt: "desc" },
       take: nearMe ? 300 : 50,
     });
@@ -159,6 +163,7 @@ async function searchListings(req, res, next) {
     // Media URLs are stored as bare S3 keys (see controllers/media.controller.js) —
     // sign them into temporary, directly-usable URLs before responding.
     await attachSignedUrlsToListings(results);
+    results.forEach(applyBadges);
 
     res.json(results);
   } catch (err) {
@@ -180,8 +185,8 @@ async function getListing(req, res, next) {
         roomTypes: true,
         rentalDetails: true,
         saleDetails: true,
-        ratings: { orderBy: { createdAt: "desc" }, take: 100 },
-        owner: OWNER_SELECT,
+        owner: OWNER_SELECT_WITH_BADGE_FIELDS,
+        ...BADGE_INCLUDE,
       },
     });
 
@@ -193,6 +198,7 @@ async function getListing(req, res, next) {
     }
 
     await attachSignedUrlsToListing(listing);
+    applyBadges(listing);
 
     res.json(listing);
   } catch (err) {

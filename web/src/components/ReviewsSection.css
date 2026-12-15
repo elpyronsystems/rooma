@@ -116,3 +116,4 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+.review-item__verified { margin-left: 0.5rem; font-size: 0.7rem; font-weight: 600; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: 0.1rem 0.5rem; }

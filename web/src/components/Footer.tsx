@@ -12,6 +12,7 @@ export function Footer() {
         <nav className="site-footer__links">
           <Link to="/support">Support &amp; Contact</Link>
           <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/terms">Terms of Service</Link>
         </nav>
       </div>
 

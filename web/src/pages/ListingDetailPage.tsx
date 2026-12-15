@@ -4,6 +4,8 @@ import { Navbar } from "../components/Navbar";
 import { StarRating } from "../components/StarRating";
 import { ListingGallery } from "../components/ListingGallery";
 import { BookingPanel } from "../components/BookingPanel";
+import { Badges } from "../components/Badges";
+import { ReportListing } from "../components/ReportListing";
 import { ReviewsSection } from "../components/ReviewsSection";
 import { ContactCard } from "../components/ContactCard";
 import { useAuth } from "../context/AuthContext";
@@ -136,6 +138,7 @@ export function ListingDetailPage() {
               <span className="listing-detail-type-badge">{listing.type.toUpperCase()}</span>
               <h1>{listing.title}</h1>
               <p className="listing-detail-location">{listing.address || "Location not specified"}</p>
+              <Badges badges={listing.badges} size="md" />
               {listing.ratingCount > 0 && (
                 <div className="listing-detail-rating">
                   <StarRating rating={rating} />
@@ -204,7 +207,8 @@ export function ListingDetailPage() {
             />
           </Suspense>
 
-          <ReviewsSection listingId={listing.id} />
+          <ReviewsSection listingId={listing.id} listingType={listing.type} />
+          <ReportListing listingId={listing.id} />
         </div>
 
         <div className="listing-detail-sidebar">

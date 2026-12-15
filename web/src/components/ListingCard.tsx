@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import type { Listing } from "../api/types";
+import { Badges } from "./Badges";
 import { formatDistance } from "../utils/userLocation";
 import "./ListingCard.css";
 
@@ -95,6 +96,7 @@ export function ListingCard({ listing, gradient }: ListingCardProps) {
           {listing.distanceKm !== undefined && <strong className="listing-card__distance"> · {formatDistance(listing.distanceKm)}</strong>}
         </p>
         {detail && <p className="listing-card__detail">{detail}</p>}
+        <Badges badges={listing.badges} />
 
         <div className="listing-card__footer">
           <p className="listing-card__price">

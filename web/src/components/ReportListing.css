@@ -1,0 +1,9 @@
+.report-listing { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+.report-listing__link { background: none; border: 0; color: var(--color-ink-muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.9rem; padding: 0; }
+.report-listing__hint, .report-listing__done { color: var(--color-ink-muted); font-size: 0.9rem; margin-top: 1.5rem; }
+.report-listing__form { display: grid; gap: 0.5rem; max-width: 28rem; }
+.report-listing__form select, .report-listing__form textarea { font: inherit; padding: 0.5rem; border: 1px solid var(--color-line); border-radius: var(--radius); }
+.report-listing__actions { display: flex; gap: 0.5rem; }
+.report-listing__actions button { padding: 0.5rem 1rem; border-radius: var(--radius); border: 0; background: var(--color-primary); color: #fff; font: inherit; cursor: pointer; }
+.report-listing__actions .report-listing__cancel { background: transparent; color: var(--color-ink-muted); }
+.report-listing__error { color: var(--color-error); margin: 0; }

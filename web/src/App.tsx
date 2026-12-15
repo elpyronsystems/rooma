@@ -34,6 +34,9 @@ import { AdminAccessPage } from "./pages/AdminAccessPage";
 import { AdminDocumentsPage } from "./pages/AdminDocumentsPage";
 import { AdminTestimonialsPage } from "./pages/AdminTestimonialsPage";
 import { AdminRoute } from "./components/AdminRoute";
+import { AdminReportsPage } from "./pages/AdminReportsPage";
+import { TermsPage } from "./pages/TermsPage";
+import { CookieNotice } from "./components/CookieNotice";
 import { TestimonialPopup } from "./components/TestimonialPopup";
 import { AdminAnalyticsPage } from "./pages/AdminAnalyticsPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -74,6 +77,7 @@ export function App() {
           <Route path="/owner/contact" element={<ContactUsPage />} />
           <Route path="/support" element={<SupportPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
           <Route path="/admin/listings" element={<AdminRoute><AdminListingsPage /></AdminRoute>} />
           <Route path="/admin/support" element={<AdminRoute><AdminSupportPage /></AdminRoute>} />
@@ -81,10 +85,12 @@ export function App() {
           <Route path="/admin-access" element={<AdminAccessPage />} />
           <Route path="/admin/documents" element={<AdminRoute><AdminDocumentsPage /></AdminRoute>} />
           <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
+          <Route path="/admin/reports" element={<AdminRoute><AdminReportsPage /></AdminRoute>} />
           <Route path="/admin/testimonials" element={<AdminRoute><AdminTestimonialsPage /></AdminRoute>} />
         </Routes>
         <LocationPrompt />
         <TestimonialPopup />
+        <CookieNotice />
       </AuthProvider>
     </BrowserRouter>
   );

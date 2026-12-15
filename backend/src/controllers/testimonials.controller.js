@@ -14,13 +14,7 @@ const ROLE_LABELS = {
   admin: "Rooma team",
 };
 
-// "Ama Serwaa Mensah" -> "Ama M." — never expose a full name or any contact detail.
-function publicName(fullName) {
-  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "Rooma user";
-  if (parts.length === 1) return parts[0];
-  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
-}
+const { publicName } = require("../utils/publicName");
 
 /** GET /api/testimonials — approved testimonials only, newest first. */
 async function listPublic(req, res, next) {

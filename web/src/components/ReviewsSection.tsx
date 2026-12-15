@@ -8,9 +8,10 @@ import "./ReviewsSection.css";
 
 interface ReviewsSectionProps {
   listingId: string;
+  listingType?: string;
 }
 
-export function ReviewsSection({ listingId }: ReviewsSectionProps) {
+export function ReviewsSection({ listingId, listingType }: ReviewsSectionProps) {
   const { user } = useAuth();
 
   const [ratings, setRatings] = useState<Rating[]>([]);
@@ -69,7 +70,8 @@ export function ReviewsSection({ listingId }: ReviewsSectionProps) {
         {ratings.map((r) => (
           <div className="review-item" key={r.id}>
             <div className="review-item__header">
-              <span className="review-item__author">{r.user?.fullName ?? "Anonymous"}</span>
+              <span className="review-item__author">{r.user?.fullName ?? "Guest"}</span>
+              {r.verifiedStay && <span className="review-item__verified">Verified stay</span>}
               <StarRating rating={r.rating} />
             </div>
             {r.comment && <p className="review-item__comment">{r.comment}</p>}
@@ -77,10 +79,11 @@ export function ReviewsSection({ listingId }: ReviewsSectionProps) {
         ))}
       </div>
 
-      {user ? (
+      {listingType === "sale" ? null : user ? (
         !submitted ? (
           <div className="review-form">
             <p className="review-form__title">Leave a review</p>
+            <p className="reviews-section__status">Reviews are open to guests with a confirmed booking.</p>
             <div className="review-form__stars">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button

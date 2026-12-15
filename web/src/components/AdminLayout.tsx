@@ -10,6 +10,7 @@ const TABS = [
   { to: "/admin/documents", label: "Documents" },
   { to: "/admin/support", label: "Support Inbox" },
   { to: "/admin/analytics", label: "Analytics" },
+  { to: "/admin/reports", label: "Reports" },
   { to: "/admin/testimonials", label: "Testimonials" },
   { to: "/admin/payout-settings", label: "Payout Settings" },
   { to: "/account/security", label: "Security" },
