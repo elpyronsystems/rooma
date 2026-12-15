@@ -6,6 +6,7 @@ export interface CreateBookingParams {
   roomTypeId?: string;
   checkIn?: string;
   checkOut?: string;
+  guests?: number;
   totalAmount: number;
   currency?: string;
 }

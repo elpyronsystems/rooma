@@ -8,12 +8,12 @@ import { searchListings } from "../api/listings";
 import type { Listing } from "../api/types";
 import "./Engage.css";
 
-const TYPES = [["", "All"], ["hostel", "Hostels"], ["hotel", "Hotels"], ["rental", "Rentals"], ["sale", "For sale"]] as const;
+const TYPES = [["", "All"], ["hostel", "Hostels"], ["hotel", "Hotels"], ["rental", "Rentals"], ["sale", "For sale"], ["tourism", "Tourism"]] as const;
 
 /** Every listing that has a pinned location, on one map. */
 export default function MapPage() {
   const [params, setParams] = useSearchParams();
-  const type = (params.get("type") ?? "") as "" | "hostel" | "hotel" | "rental" | "sale";
+  const type = (params.get("type") ?? "") as "" | "hostel" | "hotel" | "rental" | "sale" | "tourism";
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);

@@ -10,7 +10,7 @@ import type { Listing } from "../api/types";
 import "./CategoryListingsPage.css";
 
 type SortKey = "recommended" | "price_low" | "price_high" | "newest" | "rating";
-type ListingType = "hostel" | "hotel" | "rental" | "sale";
+import type { ListingKind as ListingType } from "../api/types";
 
 const SORT_PILLS: { key: SortKey; label: string }[] = [
   { key: "recommended", label: "Recommended" },
@@ -25,6 +25,7 @@ const TYPE_LABELS: Record<ListingType, string> = {
   hotel: "Hotels",
   rental: "Rentals",
   sale: "For Sale",
+  tourism: "Tourism",
 };
 
 const PLACEHOLDER_GRADIENTS = [

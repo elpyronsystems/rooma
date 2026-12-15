@@ -11,6 +11,7 @@ const ROLE_LABELS = {
   hotel_manager: "Hotel manager",
   institution: "Institution",
   real_estate: "Real estate",
+  tourism_operator: "Tourism operator",
   admin: "Rooma team",
 };
 

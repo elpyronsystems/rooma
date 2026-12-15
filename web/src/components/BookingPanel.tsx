@@ -13,7 +13,7 @@ interface BookingPanelProps {
   listing: Listing;
 }
 
-const NON_BOOKING_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate"];
+const NON_BOOKING_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator"];
 
 function nightsBetween(checkIn: string, checkOut: string): number {
   const inDate = new Date(checkIn);
@@ -36,6 +36,9 @@ export function BookingPanel({ listing }: BookingPanelProps) {
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState(listing.roomTypes?.[0]?.id ?? "");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
+  const isTourism = listing.type === "tourism";
+  const [visitDate, setVisitDate] = useState("");
+  const [guests, setGuests] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
     return nightsBetween(checkIn, checkOut) || 0;
   }, [checkIn, checkOut, usesDates, listing.type]);
 
-  const total = listing.type === "hotel" ? unitPrice * Math.max(nights, 0) : unitPrice;
+  const total = listing.type === "hotel" ? unitPrice * Math.max(nights, 0) : isTourism ? unitPrice * Math.max(guests, 1) : unitPrice;
   const canSubmit = listing.type !== "hotel" || (checkIn && checkOut && nights > 0);
 
   async function handleBook() {
@@ -102,6 +105,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
         roomTypeId: hasRoomTypes ? selectedRoomTypeId : undefined,
         checkIn: usesDates && checkIn ? checkIn : undefined,
         checkOut: usesDates && checkOut ? checkOut : undefined,
+        ...(isTourism ? { guests: Math.max(guests, 1), ...(visitDate ? { checkIn: visitDate } : {}) } : {}),
         totalAmount: total,
         currency: listing.currency,
       });
@@ -123,6 +127,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
         {listing.currency} {unitPrice.toLocaleString()}
         {listing.type === "hotel" && <span> {t("booking.perNight")}</span>}
         {listing.type === "rental" && <span> {t("booking.perMonth")}</span>}
+        {isTourism && <span> per person</span>}
       </p>
       {listing.priceNegotiable && <p className="booking-panel__negotiable">{t("booking.negotiable")}</p>}
 
@@ -157,6 +162,23 @@ export function BookingPanel({ listing }: BookingPanelProps) {
             <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
           </div>
         </div>
+      )}
+
+      {isTourism && (
+        <div className="booking-panel__dates">
+          <div className="booking-panel__field">
+            <label>Visit date</label>
+            <input type="date" value={visitDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setVisitDate(e.target.value)} />
+          </div>
+          <div className="booking-panel__field">
+            <label>Guests</label>
+            <input type="number" min={1} max={listing.tourismDetails?.maxGuests ?? 100} value={guests}
+              onChange={(e) => setGuests(Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
+          </div>
+        </div>
+      )}
+      {isTourism && guests > 1 && (
+        <p className="booking-panel__breakdown">{listing.currency} {unitPrice.toLocaleString()} × {guests} guests</p>
       )}
 
       {listing.type === "hotel" && nights > 0 && (

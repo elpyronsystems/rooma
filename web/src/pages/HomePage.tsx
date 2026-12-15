@@ -20,7 +20,7 @@ const CATEGORIES = [
     icon: <path d="M3 12l9-9 9 9M5 10v10h14V10" /> },
   { label: "Student hostels", sublabel: "Safe, affordable, close to campus", to: "/hostels", tone: "violet",
     icon: <path d="M3 18v-6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v6M3 18h18M6 12V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3" /> },
-  { label: "Tourism", sublabel: "Places and experiences worth the trip", to: "/explore", tone: "orange",
+  { label: "Tourism", sublabel: "Places and experiences worth the trip", to: "/tourism", tone: "orange",
     icon: <><circle cx="12" cy="13" r="4" /><path d="M5 7l2-3h10l2 3M3 7h18v13H3z" /></> },
 ];
 

@@ -16,7 +16,7 @@ router.get("/", optionalAuth, validate(searchListingsSchema, "query"), searchLis
 router.get(
   "/mine",
   requireAuth,
-  requireRole("landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"),
+  requireRole("landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"),
   getMyListings
 );
 
@@ -27,7 +27,7 @@ router.post(
   "/",
   listingWriteLimiter,
   requireAuth,
-  requireRole("landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"),
+  requireRole("landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"),
   validate(createListingSchema),
   createListing
 );
@@ -36,7 +36,7 @@ router.patch(
   "/:id",
   listingWriteLimiter,
   requireAuth,
-  requireRole("landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"),
+  requireRole("landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"),
   validate(updateListingSchema),
   updateListing
 );

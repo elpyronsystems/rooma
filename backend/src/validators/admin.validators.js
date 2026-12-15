@@ -2,7 +2,7 @@ const { z } = require("zod");
 
 const adminUpdateUserSchema = z
   .object({
-    role: z.enum(["seeker", "landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"]).optional(),
+    role: z.enum(["seeker", "landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"]).optional(),
     isSuspended: z.boolean().optional(),
     providerApproved: z.boolean().optional(),
   })

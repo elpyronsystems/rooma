@@ -6,8 +6,8 @@ import { ApiError } from "../api/apiError";
 import type { UserRole } from "../api/types";
 import "./AdminUsersPage.css";
 
-const ROLE_OPTIONS: UserRole[] = ["seeker", "landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
-const PROVIDER_ROLES: UserRole[] = ["landlord", "agent", "hotel_manager", "institution", "real_estate"];
+const ROLE_OPTIONS: UserRole[] = ["seeker", "landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"];
+const PROVIDER_ROLES: UserRole[] = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator"];
 
 export function AdminUsersPage() {
   const { user } = useAuth();

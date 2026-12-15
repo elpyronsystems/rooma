@@ -8,7 +8,7 @@ const { reviewViewingSchema } = require("../validators/engagement.validators");
 const router = express.Router();
 uuidParams(router);
 
-const OWNERS = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
+const OWNERS = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"];
 router.get("/mine", requireAuth, c.myViewings);
 router.get("/owner", requireAuth, requireRole(...OWNERS), c.ownerViewings);
 router.patch("/:id", requireAuth, requireRole(...OWNERS), validate(reviewViewingSchema), c.reviewViewing);

@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { getMyViewings, getOwnerViewings, answerViewing, type Viewing } from "../api/engagement";
 import "./Engage.css";
 
-const PROVIDER = ["landlord", "agent", "hotel_manager", "institution", "real_estate"];
+const PROVIDER = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator"];
 
 export function ViewingsPage() {
   const { user } = useAuth();

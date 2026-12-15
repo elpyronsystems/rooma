@@ -1,4 +1,4 @@
-export type UserRole = "seeker" | "landlord" | "agent" | "hotel_manager" | "institution" | "real_estate" | "admin";
+export type UserRole = "seeker" | "landlord" | "agent" | "hotel_manager" | "institution" | "real_estate" | "tourism_operator" | "admin";
 
 export interface User {
   id: string;
@@ -35,6 +35,18 @@ export interface RentalDetails {
   bathrooms?: number;
   leaseTerm?: string;
   furnished?: boolean;
+}
+
+export type ListingKind = "hostel" | "hotel" | "rental" | "sale" | "tourism";
+export type TourismRegion = "accra" | "ghana" | "africa" | "beyond";
+export type TourismCategory = "attraction" | "tour" | "park" | "beach" | "heritage" | "culture" | "adventure" | "lodge" | "food";
+export interface TourismDetails {
+  category: TourismCategory;
+  region: TourismRegion;
+  country: string;
+  city?: string | null;
+  durationText?: string | null;
+  maxGuests?: number | null;
 }
 
 export interface SaleDetails {
@@ -78,7 +90,7 @@ export interface Listing {
   cancellationPolicy?: CancellationPolicy;
   studentsOnly?: boolean;
   id: string;
-  type: "hostel" | "hotel" | "rental" | "sale";
+  type: ListingKind;
   title: string;
   description?: string;
   price: string;
@@ -97,6 +109,7 @@ export interface Listing {
   hotelDetails?: HotelDetails | null;
   rentalDetails?: RentalDetails | null;
   saleDetails?: SaleDetails | null;
+  tourismDetails?: TourismDetails | null;
   hostelDetails?: HostelDetails | null;
   roomTypes?: RoomType[];
   owner?: OwnerContact;

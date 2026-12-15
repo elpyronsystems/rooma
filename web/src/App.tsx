@@ -10,6 +10,7 @@ import { PropertiesPage } from "./pages/PropertiesPage";
 import { HostelsListingPage } from "./pages/HostelsListingPage";
 import { NearMePage } from "./pages/NearMePage";
 import { LocationPrompt } from "./components/LocationPrompt";
+import { TourismPage } from "./pages/TourismPage";
 import { ExplorePage } from "./pages/ExplorePage";
 import { InstitutionsPage } from "./pages/InstitutionsPage";
 import { CSuitePage } from "./pages/CSuitePage";
@@ -69,6 +70,7 @@ export function App() {
           <Route path="/properties" element={<PropertiesPage />} />
           <Route path="/hostels" element={<HostelsListingPage />} />
           <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/tourism" element={<TourismPage />} />
           <Route path="/near-me" element={<NearMePage />} />
           <Route path="/institutions" element={<InstitutionsPage />} />
           <Route path="/c-suite" element={<CSuitePage />} />

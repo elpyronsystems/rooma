@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import type { Listing } from "../api/types";
 import { Badges } from "./Badges";
 import { formatDistance } from "../utils/userLocation";
+import { categoryLabel, regionLabel } from "../utils/tourism";
 import "./ListingCard.css";
 
 interface ListingCardProps {
@@ -18,6 +19,11 @@ function detailLine(listing: Listing): string | null {
       parts.push(`${listing.hostelDetails.distanceToCampusKm}km from campus`);
     }
     return parts.join(" · ") || null;
+  }
+
+  if (listing.type === "tourism" && listing.tourismDetails) {
+    const t = listing.tourismDetails;
+    return [categoryLabel(t.category), t.city || t.country || regionLabel(t.region), t.durationText].filter(Boolean).join(" · ") || null;
   }
 
   if (listing.type === "rental" && listing.rentalDetails) {
@@ -101,7 +107,7 @@ export function ListingCard({ listing, gradient }: ListingCardProps) {
         <div className="listing-card__footer">
           <p className="listing-card__price">
             {listing.currency} {parseFloat(listing.price).toLocaleString()}
-            {!isSale && <span> / {listing.type === "hotel" ? "night" : "month"}</span>}
+            {!isSale && <span> / {listing.type === "hotel" ? "night" : listing.type === "tourism" ? "person" : "month"}</span>}
           </p>
           {listing.priceNegotiable && <span className="listing-card__negotiable">Negotiable</span>}
         </div>

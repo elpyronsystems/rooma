@@ -1,5 +1,6 @@
 import { PolicyField } from "../components/PolicyField";
-import type { CancellationPolicy } from "../api/types";
+import type { CancellationPolicy, TourismCategory, TourismRegion } from "../api/types";
+import { TOURISM_CATEGORIES, TOURISM_REGIONS } from "../utils/tourism";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
@@ -14,7 +15,7 @@ import "./CreateListingPage.css";
 // The map code is only downloaded when this form is opened.
 const LocationPicker = lazy(() => import("../components/LocationPicker").then((m) => ({ default: m.LocationPicker })));
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"];
 
 export function EditListingPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +23,12 @@ export function EditListingPage() {
   const navigate = useNavigate();
 
   const [listing, setListing] = useState<Listing | null>(null);
+  const [tCategory, setTCategory] = useState<TourismCategory>("attraction");
+  const [tRegion, setTRegion] = useState<TourismRegion>("ghana");
+  const [tCountry, setTCountry] = useState("Ghana");
+  const [tCity, setTCity] = useState("");
+  const [tDuration, setTDuration] = useState("");
+  const [tMaxGuests, setTMaxGuests] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -85,6 +92,14 @@ export function EditListingPage() {
           setBathrooms(data.rentalDetails.bathrooms?.toString() ?? "");
           setLeaseTerm(data.rentalDetails.leaseTerm ?? "");
           setFurnished(data.rentalDetails.furnished ?? false);
+        }
+        if (data.tourismDetails) {
+          setTCategory(data.tourismDetails.category);
+          setTRegion(data.tourismDetails.region);
+          setTCountry(data.tourismDetails.country);
+          setTCity(data.tourismDetails.city ?? "");
+          setTDuration(data.tourismDetails.durationText ?? "");
+          setTMaxGuests(data.tourismDetails.maxGuests?.toString() ?? "");
         }
         if (data.saleDetails) {
           setBedrooms(data.saleDetails.bedrooms?.toString() ?? "");
@@ -153,6 +168,15 @@ export function EditListingPage() {
   }
 
   function buildDetails() {
+    if (listing!.type === "tourism") {
+      return {
+        tourismDetails: {
+          category: tCategory, region: tRegion, country: tCountry.trim() || "Ghana",
+          city: tCity.trim() || undefined, durationText: tDuration.trim() || undefined,
+          maxGuests: tMaxGuests ? Number(tMaxGuests) : undefined,
+        },
+      };
+    }
     if (listing!.type === "hostel") {
       return {
         hostelDetails: {
@@ -309,6 +333,33 @@ export function EditListingPage() {
                 <LocationPicker value={pin} onChange={setPin} />
               </Suspense>
           </div>
+
+          {listing.type === "tourism" && (
+            <>
+              <div className="create-listing-form__row">
+                <div className="field">
+                  <label>What is it?</label>
+                  <select value={tCategory} onChange={(e) => setTCategory(e.target.value as TourismCategory)}>
+                    {TOURISM_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Where in the world?</label>
+                  <select value={tRegion} onChange={(e) => setTRegion(e.target.value as TourismRegion)}>
+                    {TOURISM_REGIONS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="create-listing-form__row">
+                <div className="field"><label>Country</label><input value={tCountry} onChange={(e) => setTCountry(e.target.value)} /></div>
+                <div className="field"><label>City or town</label><input value={tCity} onChange={(e) => setTCity(e.target.value)} /></div>
+              </div>
+              <div className="create-listing-form__row">
+                <div className="field"><label>How long does it take?</label><input value={tDuration} onChange={(e) => setTDuration(e.target.value)} /></div>
+                <div className="field"><label>Most guests per booking</label><input type="number" min="1" value={tMaxGuests} onChange={(e) => setTMaxGuests(e.target.value)} /></div>
+              </div>
+            </>
+          )}
 
           {listing.type === "hostel" && (
             <>

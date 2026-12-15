@@ -5,6 +5,7 @@ const createBookingSchema = z.object({
   roomTypeId: z.string().uuid().optional(),
   checkIn: z.string().datetime().optional().or(z.string().date().optional()),
   checkOut: z.string().datetime().optional().or(z.string().date().optional()),
+  guests: z.number().int().min(1).max(100).optional(), // tourism: price is per person
   // Accepted for older clients but ignored: the server computes the price.
   totalAmount: z.number().positive().optional(),
   currency: z.string().length(3).optional(),

@@ -9,7 +9,7 @@ const { listingWriteLimiter } = require("../middleware/rateLimit");
 const router = express.Router({ mergeParams: true });
 uuidParams(router);
 
-const OWNERS = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
+const OWNERS = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"];
 
 router.get("/availability", optionalAuth, c.getAvailability);
 router.get("/calendar.ics", c.icsFeed);

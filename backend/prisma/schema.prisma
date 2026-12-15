@@ -17,6 +17,7 @@ enum UserRole {
   hotel_manager
   institution
   real_estate
+  tourism_operator
   admin
 }
 
@@ -25,6 +26,7 @@ enum ListingType {
   hotel
   rental
   sale
+  tourism
 }
 
 enum ListingStatus {
@@ -207,6 +209,7 @@ model Listing {
   hotelDetails    HotelDetails?
   rentalDetails   RentalDetails?
   saleDetails     SaleDetails?
+  tourismDetails  TourismDetails?
   roomTypes       RoomType[]
   media           ListingMedia[]
   documents       ListingDocument[]
@@ -225,6 +228,22 @@ model Listing {
   conversations   Conversation[]
 
   @@map("listings")
+}
+
+// Places and experiences: attractions, tours, parks, beaches, culture.
+// The price on the listing is per person.
+model TourismDetails {
+  listingId    String  @id @map("listing_id")
+  listing      Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  category     String  @default("attraction")
+  region       String  @default("ghana")
+  country      String  @default("Ghana")
+  city         String?
+  durationText String? @map("duration_text")
+  maxGuests    Int?    @map("max_guests")
+
+  @@index([region, category])
+  @@map("tourism_details")
 }
 
 model HostelDetails {

@@ -52,7 +52,7 @@ async function createListing(req, res, next) {
     const {
       type, title, description, price, currency,
       priceNegotiable, address, latitude, longitude, cancellationPolicy, studentsOnly,
-      hostelDetails, hotelDetails, rentalDetails, saleDetails,
+      hostelDetails, hotelDetails, rentalDetails, saleDetails, tourismDetails,
     } = req.body;
 
     if (!type || !title || price === undefined) {
@@ -62,6 +62,12 @@ async function createListing(req, res, next) {
     // A provider an admin hasn't approved yet can prepare listings, but they
     // stay out of public view (pending_review) until approval.
     const approved = await isApprovedProvider(req.user);
+
+    // Tourism is its own line of business: only tourism operators (and admins)
+    // post it, and tourism operators post nothing else.
+    if (type === "tourism" ? !["tourism_operator", "admin"].includes(req.user.role) : req.user.role === "tourism_operator") {
+      return res.status(403).json({ error: type === "tourism" ? "Only tourism operators can add tourism listings." : "Tourism operators can only add tourism listings." });
+    }
 
     if (studentsOnly && !(type === "hostel" && ["institution", "admin"].includes(req.user.role))) {
       return res.status(403).json({ error: "Only institutions can limit a hostel to verified students." });
@@ -99,8 +105,11 @@ async function createListing(req, res, next) {
         ...(type === "sale" && saleDetails
           ? { saleDetails: { create: saleDetails } }
           : {}),
+        ...(type === "tourism"
+          ? { tourismDetails: { create: tourismDetails || {} } }
+          : {}),
       },
-      include: { hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT },
+      include: { hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, tourismDetails: true, owner: OWNER_SELECT },
     });
 
     alertSavedSearches(listing);
@@ -120,7 +129,7 @@ async function searchListings(req, res, next) {
   try {
     // req.query has already been validated and type-coerced by the
     // searchListingsSchema middleware (e.g. minPrice is a real number, not a string).
-    const { type, minPrice, maxPrice, universityId, search, lat, lng, minRating, bedrooms, furnished, sort } = req.query;
+    const { type, minPrice, maxPrice, universityId, search, lat, lng, minRating, bedrooms, furnished, sort, region, category } = req.query;
     const amenityList = String(req.query.amenities || "").split(",").map((a) => a.trim()).filter(Boolean).slice(0, 15);
     const nearMe = lat !== undefined && lng !== undefined;
     const radiusKm = req.query.radiusKm ?? 25;
@@ -140,6 +149,7 @@ async function searchListings(req, res, next) {
         : {}),
       ...(search ? { title: { contains: search, mode: "insensitive" } } : {}),
       ...(universityId ? { hostelDetails: { universityId } } : {}),
+      ...(region || category ? { tourismDetails: { ...(region ? { region } : {}), ...(category ? { category } : {}) } } : {}),
       ...(minRating ? { averageRating: { gte: minRating } } : {}),
       ...(amenityList.length ? { hotelDetails: { amenities: { hasEvery: amenityList } } } : {}),
       ...(bedrooms !== undefined || furnished
@@ -165,7 +175,7 @@ async function searchListings(req, res, next) {
 
     const listings = await prisma.listing.findMany({
       where,
-      include: { media: { orderBy: [{ isCover: "desc" }, { displayOrder: "asc" }] }, hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT_WITH_BADGE_FIELDS, ...BADGE_INCLUDE },
+      include: { media: { orderBy: [{ isCover: "desc" }, { displayOrder: "asc" }] }, hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, tourismDetails: true, owner: OWNER_SELECT_WITH_BADGE_FIELDS, ...BADGE_INCLUDE },
       orderBy:
         sort === "price_asc" ? { price: "asc" }
         : sort === "price_desc" ? { price: "desc" }
@@ -211,6 +221,7 @@ async function getListing(req, res, next) {
         roomTypes: true,
         rentalDetails: true,
         saleDetails: true,
+        tourismDetails: true,
         owner: OWNER_SELECT_WITH_BADGE_FIELDS,
         ...BADGE_INCLUDE,
       },
@@ -284,7 +295,7 @@ async function updateListing(req, res, next) {
 
     const {
       title, description, price, currency, priceNegotiable, address, latitude, longitude, status, cancellationPolicy, studentsOnly,
-      hostelDetails, hotelDetails, rentalDetails, saleDetails,
+      hostelDetails, hotelDetails, rentalDetails, saleDetails, tourismDetails,
     } = req.body;
 
     if (studentsOnly === true && !(listing.type === "hostel" && ["institution", "admin"].includes(req.user.role))) {
@@ -326,6 +337,9 @@ async function updateListing(req, res, next) {
     }
     if (listing.type === "rental" && rentalDetails) {
       detailUpdate.rentalDetails = { update: rentalDetails };
+    }
+    if (listing.type === "tourism" && tourismDetails) {
+      detailUpdate.tourismDetails = { upsert: { create: tourismDetails, update: tourismDetails } };
     }
     if (listing.type === "sale" && saleDetails) {
       detailUpdate.saleDetails = { update: saleDetails };

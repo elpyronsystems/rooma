@@ -1,7 +1,10 @@
 const { z } = require("zod");
 
+const TOURISM_CATEGORIES = ["attraction", "tour", "park", "beach", "heritage", "culture", "adventure", "lodge", "food"];
+const TOURISM_REGIONS = ["accra", "ghana", "africa", "beyond"];
+
 const createListingSchema = z.object({
-  type: z.enum(["hostel", "hotel", "rental", "sale"]),
+  type: z.enum(["hostel", "hotel", "rental", "sale", "tourism"]),
   title: z.string().trim().min(3, "title must be at least 3 characters").max(200),
   description: z.string().max(5000).optional(),
   price: z.number().positive("price must be a positive number").max(1_000_000_000, "price is too large"),
@@ -33,13 +36,21 @@ const createListingSchema = z.object({
     bathrooms: z.number().int().nonnegative().max(100).optional(),
     landSizeSqm: z.number().positive().max(1e9).optional(),
   }).optional(),
+  tourismDetails: z.object({
+    category: z.enum(TOURISM_CATEGORIES).optional(),
+    region: z.enum(TOURISM_REGIONS).optional(),
+    country: z.string().trim().min(2).max(80).optional(),
+    city: z.string().trim().max(80).optional(),
+    durationText: z.string().trim().max(60).optional(),
+    maxGuests: z.number().int().positive().max(10000).optional(),
+  }).optional(),
 });
 
 // Query params arrive as strings, so this schema coerces them to the
 // right type instead of assuming numbers, this fixes a real bug where
 // Number("garbage") silently became NaN and broke the Prisma filter.
 const searchListingsSchema = z.object({
-  type: z.enum(["hostel", "hotel", "rental", "sale"]).optional(),
+  type: z.enum(["hostel", "hotel", "rental", "sale", "tourism"]).optional(),
   minPrice: z.coerce.number().nonnegative().optional(),
   maxPrice: z.coerce.number().nonnegative().optional(),
   universityId: z.string().uuid().optional(),
@@ -54,6 +65,8 @@ const searchListingsSchema = z.object({
   minRating: z.coerce.number().min(0).max(5).optional(),
   bedrooms: z.coerce.number().int().min(0).max(50).optional(), // at least this many (rentals, sales)
   furnished: z.enum(["true", "false"]).optional(),
+  region: z.enum(TOURISM_REGIONS).optional(),
+  category: z.enum(TOURISM_CATEGORIES).optional(),
   sort: z.enum(["newest", "price_asc", "price_desc", "rating"]).optional(),
 }).refine((q) => (q.lat === undefined) === (q.lng === undefined), {
   message: "lat and lng must be given together",
@@ -93,6 +106,14 @@ const updateListingSchema = z.object({
     bathrooms: z.number().int().nonnegative().max(100).optional(),
     landSizeSqm: z.number().positive().max(1e9).optional(),
   }).optional(),
+  tourismDetails: z.object({
+    category: z.enum(TOURISM_CATEGORIES).optional(),
+    region: z.enum(TOURISM_REGIONS).optional(),
+    country: z.string().trim().min(2).max(80).optional(),
+    city: z.string().trim().max(80).optional(),
+    durationText: z.string().trim().max(60).optional(),
+    maxGuests: z.number().int().positive().max(10000).optional(),
+  }).optional(),
 });
 
-module.exports = { createListingSchema, searchListingsSchema, updateListingSchema };
+module.exports = { TOURISM_CATEGORIES, TOURISM_REGIONS, createListingSchema, searchListingsSchema, updateListingSchema };

@@ -1,8 +1,8 @@
 import { apiClient } from "./client";
-import type { Listing } from "./types";
+import type { Listing, ListingKind, TourismCategory, TourismRegion } from "./types";
 
 export interface SearchListingsParams {
-  type?: "hostel" | "hotel" | "rental" | "sale";
+  type?: ListingKind;
   minPrice?: number;
   maxPrice?: number;
   universityId?: string;
@@ -13,6 +13,8 @@ export interface SearchListingsParams {
   radiusKm?: number;
   sort?: "newest" | "price_asc" | "price_desc" | "rating";
   minRating?: number;
+  region?: TourismRegion;
+  category?: TourismCategory;
 }
 
 export async function searchListings(params: SearchListingsParams = {}): Promise<Listing[]> {
@@ -30,13 +32,15 @@ export async function searchListings(params: SearchListingsParams = {}): Promise
 
   if (params.sort) query.set("sort", params.sort);
   if (params.minRating) query.set("minRating", String(params.minRating));
+  if (params.region) query.set("region", params.region);
+  if (params.category) query.set("category", params.category);
 
   const queryString = query.toString();
   return apiClient.get<Listing[]>(`/listings${queryString ? `?${queryString}` : ""}`);
 }
 
 export interface CreateListingParams {
-  type: "hostel" | "hotel" | "rental" | "sale";
+  type: ListingKind;
   title: string;
   description?: string;
   price: number;
@@ -51,6 +55,7 @@ export interface CreateListingParams {
   hotelDetails?: { starRating?: number; amenities?: string[] };
   rentalDetails?: { bedrooms?: number; bathrooms?: number; leaseTerm?: string; furnished?: boolean };
   saleDetails?: { bedrooms?: number; bathrooms?: number; landSizeSqm?: number };
+  tourismDetails?: { category?: TourismCategory; region?: TourismRegion; country?: string; city?: string; durationText?: string; maxGuests?: number };
 }
 
 export async function createListing(params: CreateListingParams): Promise<Listing> {

@@ -7,13 +7,14 @@ import type { Listing } from "../api/types";
 import { requestLocation, useUserLocation } from "../utils/userLocation";
 import "./CategoryListingsPage.css";
 
-type ListingType = "hostel" | "hotel" | "rental" | "sale";
+import type { ListingKind as ListingType } from "../api/types";
 const TYPES: { key: ListingType | "all"; label: string }[] = [
   { key: "all", label: "All" },
   { key: "hostel", label: "Hostels" },
   { key: "hotel", label: "Hotels" },
   { key: "rental", label: "Rentals" },
   { key: "sale", label: "For Sale" },
+  { key: "tourism", label: "Tourism" },
 ];
 const RADII = [2, 5, 10, 25, 50];
 const GRADIENTS = [

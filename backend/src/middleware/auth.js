@@ -93,7 +93,7 @@ async function optionalAuth(req, res, next) {
 
 /**
  * Restricts a route to specific roles. Use after requireAuth.
- * Example: requireRole("admin", "hotel_manager", "institution", "real_estate")
+ * Example: requireRole("admin", "hotel_manager", "institution", "real_estate", "tourism_operator")
  */
 function requireRole(...allowedRoles) {
   return (req, res, next) => {

@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { label: "nav.home", to: "/" },
   { label: "nav.explore", to: "/explore" },
   { label: "nav.nearMe", to: "/near-me" },
+  { label: "nav.tourism", to: "/tourism" },
   { label: "nav.properties", to: "/properties" },
   { label: "nav.hotels", to: "/hotels" },
   { label: "nav.hostels", to: "/hostels" },
@@ -20,7 +21,7 @@ const NAV_LINKS = [
   { label: "nav.about", to: "/about" },
 ];
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"];
 
 export function Navbar() {
   const { t, i18n } = useTranslation();

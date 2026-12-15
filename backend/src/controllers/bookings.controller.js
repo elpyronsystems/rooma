@@ -77,7 +77,7 @@ function httpError(status, message) {
  * the booking panel shows: hotels charge room price × nights, everything
  * else charges the listed price once.
  */
-async function computeBookingPrice(tx, listing, { roomTypeId, checkIn, checkOut }) {
+async function computeBookingPrice(tx, listing, { roomTypeId, checkIn, checkOut, guests }) {
   let unitPrice = listing.price;
   if (roomTypeId) {
     const roomType = await tx.roomType.findUnique({ where: { id: roomTypeId } });
@@ -91,6 +91,14 @@ async function computeBookingPrice(tx, listing, { roomTypeId, checkIn, checkOut 
   const unitPesewas = Math.round(Number(unitPrice) * 100);
   if (!Number.isFinite(unitPesewas) || unitPesewas <= 0) {
     throw httpError(400, "This listing doesn't have a valid price yet.");
+  }
+
+  if (listing.type === "tourism") {
+    // Tourism is priced per person.
+    const people = Math.min(Math.max(Number(guests) || 1, 1), 100);
+    const max = (await tx.tourismDetails?.findUnique?.({ where: { listingId: listing.id } }))?.maxGuests;
+    if (max && people > max) throw httpError(400, `This experience takes up to ${max} guests.`);
+    return ((unitPesewas * people) / 100).toFixed(2);
   }
 
   if (listing.type !== "hotel") {
@@ -109,7 +117,7 @@ async function computeBookingPrice(tx, listing, { roomTypeId, checkIn, checkOut 
 
 async function createBooking(req, res, next) {
   try {
-    const { listingId, roomTypeId, checkIn, checkOut } = req.body;
+    const { listingId, roomTypeId, checkIn, checkOut, guests } = req.body;
     const checkInDate = checkIn ? new Date(checkIn) : undefined;
     const checkOutDate = checkOut ? new Date(checkOut) : undefined;
 
@@ -141,6 +149,7 @@ async function createBooking(req, res, next) {
           roomTypeId,
           checkIn: checkInDate,
           checkOut: checkOutDate,
+          guests,
         });
 
         const conflict = await hasConflictingBooking(tx, {

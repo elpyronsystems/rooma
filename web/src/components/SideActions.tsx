@@ -7,7 +7,7 @@ import { ApiError } from "../api/apiError";
 import type { Listing } from "../api/types";
 import "../pages/Engage.css";
 
-const PROVIDER = ["landlord", "agent", "hotel_manager", "institution", "real_estate"];
+const PROVIDER = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator"];
 
 /** Message the provider, and for properties, ask for a viewing. Seekers only. */
 export function SideActions({ listing }: { listing: Listing }) {

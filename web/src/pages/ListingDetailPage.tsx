@@ -18,6 +18,8 @@ import "./ListingDetailPage.css";
 // The map library is only downloaded when someone opens a listing.
 const ListingMap = lazy(() => import("../components/ListingMap").then((m) => ({ default: m.ListingMap })));
 
+import { categoryLabel, regionLabel } from "../utils/tourism";
+
 function detailRows(listing: Listing): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
 
@@ -26,6 +28,15 @@ function detailRows(listing: Listing): { label: string; value: string }[] {
     if (listing.hostelDetails.capacity) rows.push({ label: "Capacity", value: `${listing.hostelDetails.capacity} people` });
     if (listing.hostelDetails.distanceToCampusKm)
       rows.push({ label: "Distance to campus", value: `${listing.hostelDetails.distanceToCampusKm} km` });
+  }
+
+  if (listing.type === "tourism" && listing.tourismDetails) {
+    const t = listing.tourismDetails;
+    rows.push({ label: "Type", value: categoryLabel(t.category) });
+    rows.push({ label: "Where", value: [t.city, t.country].filter(Boolean).join(", ") || regionLabel(t.region) });
+    if (t.durationText) rows.push({ label: "Duration", value: t.durationText });
+    if (t.maxGuests) rows.push({ label: "Most guests", value: String(t.maxGuests) });
+    rows.push({ label: "Price", value: "Per person" });
   }
 
   if (listing.type === "hotel" && listing.hotelDetails) {

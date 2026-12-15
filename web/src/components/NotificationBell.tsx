@@ -5,7 +5,7 @@ import { getMyBookings, getOwnerBookings } from "../api/bookings";
 import type { Booking } from "../api/types";
 import "./NotificationBell.css";
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "tourism_operator", "admin"];
 const POLL_INTERVAL_MS = 60000;
 
 export function NotificationBell() {

@@ -1,3 +1,4 @@
+import type { ListingKind } from "./types";
 import { apiClient } from "./client";
 
 export const getStudentStatus = () => apiClient.get<{ verified: boolean; schoolEmail: string | null }>("/students/status");
@@ -5,7 +6,7 @@ export const startStudentVerification = (schoolEmail: string) => apiClient.post<
 export const confirmStudentVerification = (code: string) => apiClient.post<{ verified: boolean }>("/students/verify/confirm", { code });
 
 export interface SavedSearchFilters {
-  type?: "hostel" | "hotel" | "rental" | "sale";
+  type?: ListingKind;
   minPrice?: number; maxPrice?: number; search?: string; bedrooms?: number; furnished?: "true" | "false";
   universityId?: string; amenities?: string; lat?: number; lng?: number; radiusKm?: number;
 }
