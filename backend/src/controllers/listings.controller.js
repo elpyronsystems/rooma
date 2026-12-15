@@ -1,4 +1,6 @@
 const prisma = require("../config/prisma");
+const { studentOnlyFilter, canAccessListing } = require("../utils/studentAccess");
+const { alertSavedSearches } = require("../utils/searchAlerts");
 const { attachSignedUrlsToListing, attachSignedUrlsToListings } = require("../utils/mediaUrls");
 const { recordAudit } = require("../utils/audit");
 const { applyBadges, BADGE_INCLUDE, BADGE_OWNER_FIELDS } = require("../utils/badges");
@@ -49,7 +51,7 @@ async function createListing(req, res, next) {
   try {
     const {
       type, title, description, price, currency,
-      priceNegotiable, address, latitude, longitude, cancellationPolicy,
+      priceNegotiable, address, latitude, longitude, cancellationPolicy, studentsOnly,
       hostelDetails, hotelDetails, rentalDetails, saleDetails,
     } = req.body;
 
@@ -61,6 +63,10 @@ async function createListing(req, res, next) {
     // stay out of public view (pending_review) until approval.
     const approved = await isApprovedProvider(req.user);
 
+    if (studentsOnly && !(type === "hostel" && ["institution", "admin"].includes(req.user.role))) {
+      return res.status(403).json({ error: "Only institutions can limit a hostel to verified students." });
+    }
+
     const listing = await prisma.listing.create({
       data: {
         ownerId: req.user.id,
@@ -71,6 +77,7 @@ async function createListing(req, res, next) {
         currency: currency || "GHS",
         priceNegotiable: !!priceNegotiable,
         ...(cancellationPolicy && { cancellationPolicy }),
+        ...(studentsOnly && { studentsOnly: true }),
         address,
         latitude,
         longitude,
@@ -96,6 +103,7 @@ async function createListing(req, res, next) {
       include: { hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT },
     });
 
+    alertSavedSearches(listing);
     res.status(201).json(listing);
   } catch (err) {
     next(err);
@@ -117,8 +125,10 @@ async function searchListings(req, res, next) {
     const nearMe = lat !== undefined && lng !== undefined;
     const radiusKm = req.query.radiusKm ?? 25;
 
+    const hideStudentOnly = await studentOnlyFilter(req.user);
     const where = {
       status: "active",
+      ...(hideStudentOnly.OR ? { AND: [hideStudentOnly] } : {}),
       ...(type ? { type } : {}),
       ...(minPrice !== undefined || maxPrice !== undefined
         ? {
@@ -212,6 +222,10 @@ async function getListing(req, res, next) {
     if (!listing || (listing.status !== "active" && !canSeeHidden)) {
       return res.status(404).json({ error: "Listing not found" });
     }
+    // Student-only hostels look like they don't exist to everyone else.
+    if (!(await canAccessListing(listing, req.user))) {
+      return res.status(404).json({ error: "Listing not found" });
+    }
 
     // Count a view for the provider's dashboard (not their own, not hidden ones).
     if (listing.status === "active" && req.user?.id !== listing.ownerId) {
@@ -269,15 +283,20 @@ async function updateListing(req, res, next) {
     }
 
     const {
-      title, description, price, currency, priceNegotiable, address, latitude, longitude, status, cancellationPolicy,
+      title, description, price, currency, priceNegotiable, address, latitude, longitude, status, cancellationPolicy, studentsOnly,
       hostelDetails, hotelDetails, rentalDetails, saleDetails,
     } = req.body;
+
+    if (studentsOnly === true && !(listing.type === "hostel" && ["institution", "admin"].includes(req.user.role))) {
+      return res.status(403).json({ error: "Only institutions can limit a hostel to verified students." });
+    }
 
     const approved = isAdmin || (await isApprovedProvider(req.user));
 
     const baseData = {
       ...(title !== undefined && { title }),
       ...(cancellationPolicy !== undefined && { cancellationPolicy }),
+      ...(studentsOnly !== undefined && { studentsOnly }),
       ...(description !== undefined && { description }),
       ...(price !== undefined && { price }),
       ...(currency !== undefined && { currency }),

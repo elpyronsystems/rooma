@@ -54,6 +54,7 @@ export function CreateListingPage() {
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("GHS");
   const [priceNegotiable, setPriceNegotiable] = useState(false);
+  const [studentsOnly, setStudentsOnly] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>("moderate");
   const [address, setAddress] = useState("");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
@@ -185,6 +186,7 @@ export function CreateListingPage() {
         currency,
         priceNegotiable,
         cancellationPolicy,
+        ...(type === "hostel" && studentsOnly ? { studentsOnly: true } : {}),
         address: address.trim() || undefined,
         ...(pin ? { latitude: pin.lat, longitude: pin.lng } : {}),
         ...buildDetails(),
@@ -371,6 +373,13 @@ export function CreateListingPage() {
                 <LocationPicker value={pin} onChange={setPin} />
               </Suspense>
             </div>
+
+            {type === "hostel" && (user.role === "institution" || user.role === "admin") && (
+              <label className="create-listing-form__checkbox">
+                <input type="checkbox" checked={studentsOnly} onChange={(e) => setStudentsOnly(e.target.checked)} />
+                Students only: show this hostel only to students verified with a school email
+              </label>
+            )}
 
             {type === "hostel" && (
               <>

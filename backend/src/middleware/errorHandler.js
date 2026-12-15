@@ -1,6 +1,8 @@
 // Central error handler: consistent JSON errors, no stack traces or
 // internals to the client in production, and a request id to quote to
 // support.
+const { captureError } = require("../utils/monitoring");
+
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
@@ -28,6 +30,7 @@ function errorHandler(err, req, res, next) {
   const status = err.status || err.statusCode || 500;
   if (status >= 500) {
     console.error(`[${req.id}]`, err);
+    captureError(err, { requestId: req.id, method: req.method, path: req.path, status });
   }
   const message =
     process.env.NODE_ENV === "production" && status >= 500 ? "Something went wrong. Please try again." : err.message;

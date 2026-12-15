@@ -138,6 +138,7 @@ export function ListingDetailPage() {
             <div>
               <span className="listing-detail-type-badge">{listing.type.toUpperCase()}</span>
               <h1>{listing.title}</h1>
+              {listing.studentsOnly && <p className="eng-muted">Students only. Only students verified with a school email can see this hostel.</p>}
               <p className="listing-detail-location">{listing.address || "Location not specified"}</p>
               <Badges badges={listing.badges} size="md" />
               {listing.ratingCount > 0 && (

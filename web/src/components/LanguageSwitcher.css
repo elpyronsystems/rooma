@@ -1,0 +1,7 @@
+.langsw { position: relative; }
+.langsw__menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 60; list-style: none; margin: 0; padding: 0.25rem; min-width: 160px; background: #fff; color: var(--color-ink, #0f1e3d); border: 1px solid var(--color-line); border-radius: var(--radius); box-shadow: 0 12px 30px rgba(15, 30, 61, 0.18); }
+.langsw__item { display: flex; justify-content: space-between; gap: 0.75rem; width: 100%; background: none; border: 0; padding: 0.5rem 0.75rem; font: inherit; cursor: pointer; border-radius: 6px; color: inherit; text-align: start; }
+.langsw__item:hover, .langsw__item:focus-visible { background: var(--color-surface, #f1f5f9); }
+.langsw__item--on { font-weight: 700; }
+.langsw__item small { color: var(--color-ink-muted); }
+.beta-note { background: #fff8e1; color: #6b4e00; text-align: center; font-size: 0.85rem; padding: 0.4rem 1rem; }

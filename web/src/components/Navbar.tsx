@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { isBeta } from "../i18n";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { NotificationBell } from "./NotificationBell";
@@ -6,20 +9,21 @@ import roomaLogo from "../assets/rooma-logo.png";
 import "./Navbar.css";
 
 const NAV_LINKS = [
-  { label: "Home", to: "/" },
-  { label: "Explore", to: "/explore" },
-  { label: "Near Me", to: "/near-me" },
-  { label: "Properties", to: "/properties" },
-  { label: "Hotels", to: "/hotels" },
-  { label: "Hostels", to: "/hostels" },
-  { label: "For Institutions", to: "/institutions" },
-  { label: "For C-Suite", to: "/c-suite" },
-  { label: "About Us", to: "/about" },
+  { label: "nav.home", to: "/" },
+  { label: "nav.explore", to: "/explore" },
+  { label: "nav.nearMe", to: "/near-me" },
+  { label: "nav.properties", to: "/properties" },
+  { label: "nav.hotels", to: "/hotels" },
+  { label: "nav.hostels", to: "/hostels" },
+  { label: "nav.institutions", to: "/institutions" },
+  { label: "nav.csuite", to: "/c-suite" },
+  { label: "nav.about", to: "/about" },
 ];
 
 const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 export function Navbar() {
+  const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -38,6 +42,7 @@ export function Navbar() {
   }
 
   return (
+    <>
     <header className="navbar">
       <button
         className="navbar__hamburger"
@@ -63,13 +68,13 @@ export function Navbar() {
       <nav className="navbar__links">
         {NAV_LINKS.map((link) => (
           <Link key={link.to} to={link.to} className="navbar__link">
-            {link.label}
+            {t(link.label)}
           </Link>
         ))}
       </nav>
 
       <div className="navbar__actions">
-        <Link to="/support" className="navbar__icon-btn" aria-label="Support &amp; Contact">
+        <Link to="/support" className="navbar__icon-btn" aria-label={t("nav.support")}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
             <rect x="2" y="13" width="4" height="6" rx="2" />
@@ -77,13 +82,7 @@ export function Navbar() {
             <path d="M18 19v1a3 3 0 0 1-3 3h-2" />
           </svg>
         </Link>
-        <button className="navbar__lang" type="button">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
-          </svg>
-          EN
-        </button>
+        <LanguageSwitcher />
 
         {user ? (
           <>
@@ -110,64 +109,72 @@ export function Navbar() {
               {menuOpen && (
                 <div className="navbar__dropdown">
                   <button type="button" onClick={() => goTo("/bookings")}>
-                    My Bookings
+                    {t("nav.myBookings")}
                   </button>
                   <button type="button" onClick={() => goTo("/messages")}>
-                    Messages
+                    {t("nav.messages")}
                   </button>
+                  <button type="button" onClick={() => goTo("/saved-searches")}>
+                    {t("nav.savedSearches")}
+                  </button>
+                  {!OWNER_ROLES.includes(user.role) && (
+                    <button type="button" onClick={() => goTo("/student-verification")}>
+                      {t("nav.studentVerification")}
+                    </button>
+                  )}
                   <button type="button" onClick={() => goTo("/viewings")}>
-                    Viewings
+                    {t("nav.viewings")}
                   </button>
 
                   {OWNER_ROLES.includes(user.role) ? (
                     <>
                       <button type="button" onClick={() => goTo("/saved")}>
-                        Saved Listings
+                        {t("nav.savedListings")}
                       </button>
                       <button type="button" onClick={() => goTo("/owner/bookings")}>
-                        Booking Requests
+                        {t("nav.bookingRequests")}
                       </button>
                       <button type="button" onClick={() => goTo("/owner/payments")}>
-                        Confirmed Payments
+                        {t("nav.confirmedPayments")}
                       </button>
                       <button type="button" onClick={() => goTo("/listings/mine")}>
-                        My Listings
+                        {t("nav.myListings")}
                       </button>
                       <button type="button" onClick={() => goTo("/listings/new")}>
-                        Create Listing
+                        {t("nav.createListing")}
                       </button>
                       <button type="button" onClick={() => goTo("/owner/dashboard")}>
-                        Dashboard
+                        {t("nav.dashboard")}
                       </button>
                       {user.role === "institution" && (
                         <button type="button" onClick={() => goTo("/owner/bulk-upload")}>
-                          Bulk Upload
+                          {t("nav.bulkUpload")}
                         </button>
                       )}
                       <button type="button" onClick={() => goTo("/owner/contact")}>
-                        Contact Us
+                        {t("nav.contactUs")}
                       </button>
                       <button type="button" onClick={() => goTo("/owner/payout-settings")}>
-                        Payout Settings
+                        {t("nav.payoutSettings")}
                       </button>
                       {user.role === "admin" && (
                         <button type="button" onClick={() => goTo("/admin")}>
-                          Admin Panel
+                          {t("nav.adminPanel")}
                         </button>
                       )}
                     </>
                   ) : (
                     <button type="button" onClick={() => goTo("/payments")}>
-                      Payments
+                      {t("nav.payments")}
                     </button>
                   )}
 
                   <button type="button" onClick={() => goTo("/account/security")}>
-                    Account Security
+                    {t("nav.accountSecurity")}
                   </button>
 
                   <button type="button" className="navbar__dropdown-logout" onClick={handleLogout}>
-                    Log out
+                    {t("nav.logout")}
                   </button>
                 </div>
               )}
@@ -179,10 +186,10 @@ export function Navbar() {
       {!user && (
         <div className="navbar__auth-buttons">
           <Link to="/login" className="btn-outline btn-outline--nav">
-            Login
+            {t("nav.login")}
           </Link>
           <Link to="/signup" className="btn-primary--nav">
-            Sign Up
+            {t("nav.signup")}
           </Link>
         </div>
       )}
@@ -191,11 +198,13 @@ export function Navbar() {
         <nav className="navbar__mobile-panel">
           {NAV_LINKS.map((link) => (
             <Link key={link.to} to={link.to} onClick={() => setMobileNavOpen(false)}>
-              {link.label}
+              {t(link.label)}
             </Link>
           ))}
         </nav>
       )}
     </header>
+    {isBeta(i18n.language) && <div className="beta-note" role="note">{t("common.beta")}</div>}
+    </>
   );
 }

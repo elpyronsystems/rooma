@@ -32,7 +32,7 @@ export async function searchListings(params: SearchListingsParams = {}): Promise
   if (params.minRating) query.set("minRating", String(params.minRating));
 
   const queryString = query.toString();
-  return apiClient.get<Listing[]>(`/listings${queryString ? `?${queryString}` : ""}`, false);
+  return apiClient.get<Listing[]>(`/listings${queryString ? `?${queryString}` : ""}`);
 }
 
 export interface CreateListingParams {
@@ -43,6 +43,7 @@ export interface CreateListingParams {
   currency?: string;
   priceNegotiable?: boolean;
   cancellationPolicy?: "flexible" | "moderate" | "strict";
+  studentsOnly?: boolean;
   address?: string;
   latitude?: number;
   longitude?: number;
@@ -57,7 +58,7 @@ export async function createListing(params: CreateListingParams): Promise<Listin
 }
 
 export async function getListing(id: string): Promise<Listing> {
-  return apiClient.get<Listing>(`/listings/${id}`, false);
+  return apiClient.get<Listing>(`/listings/${id}`);
 }
 
 export async function getMyListings(): Promise<Listing[]> {
@@ -71,6 +72,7 @@ export interface UpdateListingParams {
   currency?: string;
   priceNegotiable?: boolean;
   cancellationPolicy?: "flexible" | "moderate" | "strict";
+  studentsOnly?: boolean;
   address?: string;
   latitude?: number | null;
   longitude?: number | null;

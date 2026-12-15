@@ -76,6 +76,7 @@ export type BadgeKey = "verified_provider" | "documents_verified" | "institution
 export interface Listing {
   badges?: BadgeKey[];
   cancellationPolicy?: CancellationPolicy;
+  studentsOnly?: boolean;
   id: string;
   type: "hostel" | "hotel" | "rental" | "sale";
   title: string;

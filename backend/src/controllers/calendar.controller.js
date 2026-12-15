@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const prisma = require("../config/prisma");
+const { canAccessListing } = require("../utils/studentAccess");
 const { buildIcs } = require("../utils/ics");
 const { recordAudit } = require("../utils/audit");
 
@@ -20,8 +21,8 @@ async function ownListing(req, res) {
  */
 async function getAvailability(req, res, next) {
   try {
-    const listing = await prisma.listing.findUnique({ where: { id: req.params.listingId }, select: { id: true, status: true, cancellationPolicy: true } });
-    if (!listing || listing.status !== "active") return res.status(404).json({ error: "Listing not found" });
+    const listing = await prisma.listing.findUnique({ where: { id: req.params.listingId }, select: { id: true, status: true, cancellationPolicy: true, studentsOnly: true, ownerId: true } });
+    if (!listing || listing.status !== "active" || !(await canAccessListing(listing, req.user))) return res.status(404).json({ error: "Listing not found" });
     const today = new Date(new Date().toISOString().slice(0, 10));
     const [blocks, bookings] = await Promise.all([
       prisma.listingBlock.findMany({ where: { listingId: listing.id, endDate: { gte: today } }, select: { startDate: true, endDate: true }, orderBy: { startDate: "asc" }, take: 200 }),

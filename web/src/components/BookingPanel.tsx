@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -22,6 +23,7 @@ function nightsBetween(checkIn: string, checkOut: string): number {
 }
 
 export function BookingPanel({ listing }: BookingPanelProps) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -119,10 +121,10 @@ export function BookingPanel({ listing }: BookingPanelProps) {
     <div className="booking-panel">
       <p className="booking-panel__price">
         {listing.currency} {unitPrice.toLocaleString()}
-        {listing.type === "hotel" && <span> / night</span>}
-        {listing.type === "rental" && <span> / month</span>}
+        {listing.type === "hotel" && <span> {t("booking.perNight")}</span>}
+        {listing.type === "rental" && <span> {t("booking.perMonth")}</span>}
       </p>
-      {listing.priceNegotiable && <p className="booking-panel__negotiable">Price is negotiable</p>}
+      {listing.priceNegotiable && <p className="booking-panel__negotiable">{t("booking.negotiable")}</p>}
 
       {cannotBook ? (
         <p className="booking-panel__hint booking-panel__hint--notice">
@@ -133,7 +135,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
         <>
           {hasRoomTypes && (
         <div className="booking-panel__field">
-          <label>Room type</label>
+          <label>{t("booking.roomType")}</label>
           <select value={selectedRoomTypeId} onChange={(e) => setSelectedRoomTypeId(e.target.value)}>
             {listing.roomTypes!.map((rt) => (
               <option key={rt.id} value={rt.id}>
@@ -147,11 +149,11 @@ export function BookingPanel({ listing }: BookingPanelProps) {
       {usesDates && (
         <div className="booking-panel__dates">
           <div className="booking-panel__field">
-            <label>Check in</label>
+            <label>{t("booking.checkIn")}</label>
             <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
           </div>
           <div className="booking-panel__field">
-            <label>Check out</label>
+            <label>{t("booking.checkOut")}</label>
             <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
           </div>
         </div>
@@ -179,7 +181,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
       {clash && <div className="booking-panel__error">Those dates overlap a period that isn't available.</div>}
 
       <div className="booking-panel__total">
-        <span>Total</span>
+        <span>{t("booking.total")}</span>
         <span>
           {listing.currency} {total.toLocaleString()}
         </span>
@@ -198,7 +200,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
           ? "Sending request…"
           : listing.type === "sale"
           ? "Request Viewing"
-          : "Book Now"}
+          : t("booking.bookNow")}
       </button>
 
       {usesDates && policy && (

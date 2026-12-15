@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const { alertSavedSearches } = require("../utils/searchAlerts");
 const { attachSignedUrlsToListings, getSignedMediaUrl } = require("../utils/mediaUrls");
 const { recordAudit } = require("../utils/audit");
 const { revokeAllSessions } = require("../utils/sessions");
@@ -78,7 +79,14 @@ async function updateUser(req, res, next) {
     // Approval puts the provider's waiting listings live; revoking takes
     // their live ones back down for review.
     if (approvalChange === true) {
+      const waiting = await prisma.listing.findMany({
+        where: { ownerId: id, status: "pending_review" },
+        include: { hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true },
+        take: 50,
+      });
       await prisma.listing.updateMany({ where: { ownerId: id, status: "pending_review" }, data: { status: "active" } });
+      // Saved-search alerts for what just went live (at most one email per search per hour).
+      for (const l of Array.isArray(waiting) ? waiting : []) alertSavedSearches({ ...l, status: "active" });
     } else if (approvalChange === false) {
       await prisma.listing.updateMany({ where: { ownerId: id, status: "active" }, data: { status: "pending_review" } });
     }

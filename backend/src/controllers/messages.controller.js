@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const { canAccessListing } = require("../utils/studentAccess");
 const { publicName } = require("../utils/publicName");
 const { newMessageEvent } = require("../utils/notify");
 
@@ -20,8 +21,8 @@ async function mine(req, convId) {
 /** POST /api/listings/:listingId/conversations  { body }: a seeker messages the provider. */
 async function startConversation(req, res, next) {
   try {
-    const listing = await prisma.listing.findUnique({ where: { id: req.params.listingId }, select: { id: true, ownerId: true, status: true, title: true } });
-    if (!listing || listing.status !== "active") return res.status(404).json({ error: "Listing not found" });
+    const listing = await prisma.listing.findUnique({ where: { id: req.params.listingId }, select: { id: true, ownerId: true, status: true, title: true, studentsOnly: true } });
+    if (!listing || listing.status !== "active" || !(await canAccessListing(listing, req.user))) return res.status(404).json({ error: "Listing not found" });
     if (listing.ownerId === req.user.id) return res.status(403).json({ error: "You can't message yourself." });
     const conv = await prisma.conversation.upsert({
       where: { listingId_seekerId: { listingId: listing.id, seekerId: req.user.id } },

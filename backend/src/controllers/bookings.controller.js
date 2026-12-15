@@ -1,5 +1,6 @@
 const { Prisma } = require("@prisma/client");
 const prisma = require("../config/prisma");
+const { canAccessListing } = require("../utils/studentAccess");
 const { recordAudit } = require("../utils/audit");
 const { bookingEvent } = require("../utils/notify");
 const { refundAmount } = require("../utils/cancellation");
@@ -131,6 +132,9 @@ async function createBooking(req, res, next) {
 
         if (listing.status && listing.status !== "active") {
           throw httpError(400, "This listing isn't open for bookings right now.");
+        }
+        if (!(await canAccessListing(listing, req.user))) {
+          throw httpError(404, "Listing not found");
         }
 
         const totalAmount = await computeBookingPrice(tx, listing, {

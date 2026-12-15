@@ -17,6 +17,9 @@ const viewingsRoutes = require("./routes/viewings.routes");
 const listingViewingsRoutes = require("./routes/listingViewings.routes");
 const conversationsRoutes = require("./routes/conversations.routes");
 const ownerRoutes = require("./routes/owner.routes");
+const clientErrorsRoutes = require("./routes/clientErrors.routes");
+const studentsRoutes = require("./routes/students.routes");
+const savedSearchesRoutes = require("./routes/savedSearches.routes");
 const savedListingsRoutes = require("./routes/savedListings.routes");
 const contactRoutes = require("./routes/contact.routes");
 const supportRoutes = require("./routes/support.routes");
@@ -74,6 +77,16 @@ app.use(
 );
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
+// Deeper check for uptime monitors: also proves the database answers.
+app.get("/ready", async (req, res) => {
+  try {
+    const prisma = require("./config/prisma");
+    await Promise.race([prisma.$queryRaw`SELECT 1`, new Promise((_, rej) => setTimeout(() => rej(new Error("db timeout")), 4000))]);
+    res.json({ status: "ok", database: "ok" });
+  } catch {
+    res.status(503).json({ status: "degraded", database: "down" });
+  }
+});
 
 // Responses carry personal data and tokens: never let browsers or proxies
 // cache them.
@@ -96,6 +109,9 @@ app.use("/api/viewings", viewingsRoutes);
 app.use("/api/conversations", conversationsRoutes);
 app.use("/api/owner", ownerRoutes);
 app.use("/api/bookings", bookingsRoutes);
+app.use("/api/client-errors", clientErrorsRoutes);
+app.use("/api/students", studentsRoutes);
+app.use("/api/saved-searches", savedSearchesRoutes);
 app.use("/api/saved-listings", savedListingsRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/support", supportRoutes);

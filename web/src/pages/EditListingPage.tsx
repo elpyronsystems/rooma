@@ -30,6 +30,7 @@ export function EditListingPage() {
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("GHS");
   const [priceNegotiable, setPriceNegotiable] = useState(false);
+  const [studentsOnly, setStudentsOnly] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>("moderate");
   const [address, setAddress] = useState("");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
@@ -64,6 +65,7 @@ export function EditListingPage() {
         setCurrency(data.currency);
         setPriceNegotiable(data.priceNegotiable);
         setCancellationPolicy(data.cancellationPolicy ?? "moderate");
+        setStudentsOnly(!!data.studentsOnly);
         setAddress(data.address ?? "");
         if (typeof data.latitude === "number" && typeof data.longitude === "number") {
           setPin({ lat: data.latitude, lng: data.longitude });
@@ -214,6 +216,7 @@ export function EditListingPage() {
         currency,
         priceNegotiable,
         cancellationPolicy,
+        ...(listing!.type === "hostel" && (user?.role === "institution" || user?.role === "admin") ? { studentsOnly } : {}),
         address: address.trim() || undefined,
         latitude: pin ? pin.lat : null,
         longitude: pin ? pin.lng : null,
@@ -283,6 +286,13 @@ export function EditListingPage() {
             <input type="checkbox" checked={priceNegotiable} onChange={(e) => setPriceNegotiable(e.target.checked)} />
             Price is negotiable
           </label>
+
+          {listing?.type === "hostel" && (user?.role === "institution" || user?.role === "admin") && (
+            <label className="create-listing-form__checkbox">
+              <input type="checkbox" checked={studentsOnly} onChange={(e) => setStudentsOnly(e.target.checked)} />
+              Students only: show this hostel only to students verified with a school email
+            </label>
+          )}
 
           {listing && listing.type !== "sale" && (
             <PolicyField value={cancellationPolicy} onChange={setCancellationPolicy} />

@@ -1,4 +1,5 @@
 /* Hallmark · macrostructure: Marquee Hero + route story · tone: warm-premium · theme: Rooma blue/navy (existing tokens) */
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
@@ -120,6 +121,7 @@ function RouteArt() {
 }
 
 export function HomePage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -187,17 +189,14 @@ export function HomePage() {
         <div className="home-hero__copy">
           <p className="home-hero__eyebrow">{greeting}</p>
           <h1 id="home-title" className="home-hero__title">
-            <span>Find a place</span>
-            <span className="home-hero__title-soft">that feels like home.</span>
+            <span>{t("home.titleA")}</span>
+            <span className="home-hero__title-soft">{t("home.titleB")}</span>
           </h1>
-          <p className="home-hero__lead">
-            Hostels, hotels and homes across Ghana, from owners our team has checked. See exactly where it is,
-            get directions, and pay with Mobile Money.
-          </p>
+          <p className="home-hero__lead">{t("home.lead")}</p>
           <div className="home-hero__ctas">
-            <a className="btn-hero btn-hero--solid" href="/hotels" onClick={(e) => go(e, "/hotels")}>Browse places</a>
+            <a className="btn-hero btn-hero--solid" href="/hotels" onClick={(e) => go(e, "/hotels")}>{t("home.browse")}</a>
             <a className="btn-hero btn-hero--ghost" href="/signup" onClick={(e) => go(e, user ? "/listings/new" : "/signup")}>
-              {user ? "List your property" : "Create a free account"}
+              {user ? t("home.listProperty") : t("home.createAccount")}
             </a>
           </div>
         </div>
@@ -214,7 +213,7 @@ export function HomePage() {
       </div>
 
       <section className="home-section" aria-labelledby="cats-title">
-        <h2 id="cats-title" className="home-section__title">What are you looking for?</h2>
+        <h2 id="cats-title" className="home-section__title">{t("home.whatLooking")}</h2>
         <div className="cat-grid">
           {CATEGORIES.map((c) => (
             <a key={c.label} href={c.to} className={`cat-tile cat-tile--${c.tone}`} onClick={(e) => go(e, c.to)}>
@@ -230,7 +229,7 @@ export function HomePage() {
       </section>
 
       <section className="home-section home-section--tint" aria-labelledby="how-title">
-        <h2 id="how-title" className="home-section__title">From search to keys in three steps</h2>
+        <h2 id="how-title" className="home-section__title">{t("home.threeSteps")}</h2>
         <ol className="steps">
           {STEPS.map((s, i) => (
             <li className="steps__item" key={s.title}>
@@ -245,7 +244,7 @@ export function HomePage() {
       {nearby.length > 0 && (
         <section className="home-section" aria-labelledby="near-title">
           <div className="home-section__row">
-            <h2 id="near-title" className="home-section__title">Near you</h2>
+            <h2 id="near-title" className="home-section__title">{t("home.nearYou")}</h2>
             <a className="home-link" href="/near-me" onClick={(e) => go(e, "/near-me")}>See all near you →</a>
           </div>
           <div className="featured__cards">
@@ -270,7 +269,7 @@ export function HomePage() {
 
       <section className="home-section" aria-labelledby="feat-title">
         <div className="home-section__row">
-          <h2 id="feat-title" className="home-section__title">Fresh on Rooma</h2>
+          <h2 id="feat-title" className="home-section__title">{t("home.fresh")}</h2>
           <a className="home-link" href="/hotels" onClick={(e) => go(e, "/hotels")}>View all →</a>
         </div>
         <div className="featured__cards">
@@ -313,7 +312,7 @@ export function HomePage() {
       </section>
 
       <section className="home-section trust" aria-labelledby="trust-title">
-        <h2 id="trust-title" className="home-section__title">Trusted by Thousands</h2>
+        <h2 id="trust-title" className="home-section__title">{t("home.trust")}</h2>
         <div className="trust__grid">
           {TRUST_BADGES.map((b) => (
             <div className="trust__item" key={b.title}>
@@ -333,10 +332,10 @@ export function HomePage() {
 
       <section className="home-cta">
         <div className="home-cta__inner">
-          <h2>Own a hostel, hotel or home?</h2>
-          <p>List it on Rooma, reach people who are looking right now, and get paid directly to your Mobile Money or bank account.</p>
+          <h2>{t("home.ownTitle")}</h2>
+          <p>{t("home.ownBody")}</p>
           <a className="btn-hero btn-hero--solid" href="/signup" onClick={(e) => go(e, user ? "/listings/new" : "/signup")}>
-            {user ? "Add a listing" : "Start listing"}
+            {user ? t("home.addListing") : t("home.startListing")}
           </a>
         </div>
       </section>

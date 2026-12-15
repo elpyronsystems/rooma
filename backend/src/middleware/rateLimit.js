@@ -39,6 +39,9 @@ const testimonialLimiter = limiter(HOUR, 10, "Too many testimonial requests. Ple
 const reportLimiter = limiter(HOUR, 10, "Too many reports sent. Please try again later.");
 const messageLimiter = limiter(15 * MIN, 40, "You are sending messages too quickly. Please wait a moment.");
 const viewingLimiter = limiter(HOUR, 10, "Too many viewing requests. Please try again later.");
+const studentVerifyLimiter = limiter(HOUR, 12, "Too many verification attempts. Please try again later.");
+const savedSearchLimiter = limiter(HOUR, 40, "Too many changes to saved searches. Please try again later.");
+const clientErrorLimiter = limiter(HOUR, 30, "Too many error reports.");
 const bookingLimiter = limiter(HOUR, 30, "Too many booking requests. Please try again later.");
 
 module.exports = {
@@ -58,6 +61,9 @@ module.exports = {
   uploadLimiter,
   paymentLimiter,
   bookingLimiter,
+  clientErrorLimiter,
+  studentVerifyLimiter,
+  savedSearchLimiter,
   testimonialLimiter,
   listingWriteLimiter,
 };

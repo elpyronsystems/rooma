@@ -2,6 +2,7 @@ require("dotenv").config();
 const { assertSecureConfig } = require("./config/security");
 
 assertSecureConfig();
+require("./utils/monitoring").initMonitoring();
 
 const app = require("./app");
 
@@ -17,6 +18,7 @@ server.requestTimeout = 60 * 1000;
 
 process.on("unhandledRejection", (reason) => {
   console.error("Unhandled promise rejection:", reason);
+  require("./utils/monitoring").captureError(reason instanceof Error ? reason : new Error(String(reason)), { kind: "unhandledRejection" });
 });
 
 function shutdown(signal) {

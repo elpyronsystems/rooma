@@ -1,7 +1,7 @@
 const express = require("express");
 const { uuidParams } = require("../middleware/uuidParams");
 const c = require("../controllers/calendar.controller");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, optionalAuth } = require("../middleware/auth");
 const validate = require("../middleware/validate");
 const { createBlockSchema } = require("../validators/calendar.validators");
 const { listingWriteLimiter } = require("../middleware/rateLimit");
@@ -11,7 +11,7 @@ uuidParams(router);
 
 const OWNERS = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
-router.get("/availability", c.getAvailability);
+router.get("/availability", optionalAuth, c.getAvailability);
 router.get("/calendar.ics", c.icsFeed);
 router.get("/blocks", requireAuth, requireRole(...OWNERS), c.listBlocks);
 router.post("/blocks", requireAuth, requireRole(...OWNERS), listingWriteLimiter, validate(createBlockSchema), c.createBlock);

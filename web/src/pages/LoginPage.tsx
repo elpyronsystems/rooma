@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
@@ -15,6 +16,7 @@ interface LoginLocationState {
 }
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
@@ -71,16 +73,16 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h2>Log in</h2>
-        <p className="auth-form__intro">Welcome back, enter your details to continue.</p>
+        <h2>{t("auth.loginTitle")}</h2>
+        <p className="auth-form__intro">{t("auth.loginIntro")}</p>
 
         <div className="auth-form__fields">
           <div className="field">
-            <label htmlFor="identifier">Phone number, email, or full name</label>
+            <label htmlFor="identifier">{t("auth.identifier")}</label>
             <input
               id="identifier"
               type="text"
-              placeholder="0244000000, you@email.com, or your full name"
+              placeholder={t("auth.identifierPh")}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               required
@@ -88,10 +90,10 @@ export function LoginPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t("auth.password")}</label>
             <PasswordField id="password" value={password} onChange={setPassword} required />
             <Link to="/forgot-password" className="auth-form__forgot">
-              Forgot password?
+              {t("auth.forgot")}
             </Link>
           </div>
         </div>
@@ -99,11 +101,11 @@ export function LoginPage() {
         {formError && <div className="form-error">{formError}</div>}
 
         <button className="btn-primary" type="submit" disabled={isLoading}>
-          {isLoading ? "Logging in…" : "Log in"}
+          {isLoading ? t("auth.loggingIn") : t("auth.loginBtn")}
         </button>
 
         <p className="auth-form__switch">
-          Don't have an account? <Link to="/signup">Sign up</Link>
+          {t("auth.noAccount")} <Link to="/signup">{t("auth.signUpLink")}</Link>
         </p>
 
         <OAuthButtons redirectTo={redirectTo} />

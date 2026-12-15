@@ -10,7 +10,7 @@ const router = express.Router();
 uuidParams(router);
 
 // Public, browsing/search does not require login
-router.get("/", validate(searchListingsSchema, "query"), searchListings);
+router.get("/", optionalAuth, validate(searchListingsSchema, "query"), searchListings);
 
 // Must come before "/:id", otherwise Express would treat "mine" as an id.
 router.get(

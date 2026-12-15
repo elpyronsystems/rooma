@@ -1,3 +1,5 @@
+import { SaveSearchButton } from "../components/SaveSearchButton";
+import type { SavedSearchFilters } from "../api/students";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { Navbar } from "../components/Navbar";
@@ -100,6 +102,15 @@ export function CategoryListingsPage({ heroTitle, heroSubtitle, fixedTypes }: Ca
   const showBedroomFilter = effectiveTypes.some((t) => t === "rental" || t === "sale");
   const showFurnishedFilter = effectiveTypes.includes("rental");
   const showDistanceFilter = effectiveTypes.includes("hostel");
+
+  const alertFilters: SavedSearchFilters = {
+    ...(effectiveTypes.length === 1 ? { type: effectiveTypes[0] } : {}),
+    ...(searchText.trim() ? { search: searchText.trim().slice(0, 200) } : {}),
+    ...(minPrice > 0 ? { minPrice } : {}),
+    ...(maxPrice < 5000 ? { maxPrice } : {}),
+    ...(showBedroomFilter && minBedrooms > 0 ? { bedrooms: minBedrooms } : {}),
+    ...(showFurnishedFilter && furnishedOnly ? { furnished: "true" as const } : {}),
+  };
 
   const visible = useMemo(() => {
     let result = [...allListings];
@@ -247,6 +258,7 @@ export function CategoryListingsPage({ heroTitle, heroSubtitle, fixedTypes }: Ca
                 {isLoading ? "Searching…" : `${visible.length} results`}
               </p>
               <Link to="/map" className="category-status__reset">View on map</Link>
+              <SaveSearchButton filters={alertFilters} />
               <div className="category-sort-pills">
                 {SORT_PILLS.map((pill) => (
                   <button

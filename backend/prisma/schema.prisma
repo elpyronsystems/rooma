@@ -100,6 +100,11 @@ model User {
   conversationsAsSeeker Conversation[] @relation("ConversationSeeker")
   conversationsAsOwner  Conversation[] @relation("ConversationOwner")
   messagesSent     Message[]
+  // Verified through a school email (.edu.gh / .ac.gh). Needed to see student-only hostels.
+  studentVerifiedAt DateTime? @map("student_verified_at")
+  schoolEmail      String?   @map("school_email")
+  studentVerifications StudentVerification[]
+  savedSearches    SavedSearch[]
   isSuspended      Boolean   @default(false) @map("is_suspended")
   profilePhotoUrl  String?   @map("profile_photo_url")
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -211,6 +216,8 @@ model Listing {
   savedBy         SavedListing[]
   reports         ListingReport[]
   cancellationPolicy String     @default("moderate") @map("cancellation_policy")
+  // Hostels of an institution can be limited to verified students.
+  studentsOnly       Boolean    @default(false) @map("students_only")
   viewCount       Int           @default(0) @map("view_count")
   calendarToken   String?       @unique @map("calendar_token")
   blocks          ListingBlock[]
@@ -608,4 +615,36 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+model StudentVerification {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  schoolEmail String    @map("school_email")
+  codeHash    String    @map("code_hash")
+  attempts    Int       @default(0)
+  expiresAt   DateTime  @map("expires_at")
+  verifiedAt  DateTime? @map("verified_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("student_verifications")
+}
+
+model SavedSearch {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  name        String
+  filters     Json
+  alertsOn    Boolean   @default(true) @map("alerts_on")
+  lastAlertAt DateTime? @map("last_alert_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([alertsOn])
+  @@map("saved_searches")
 }

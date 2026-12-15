@@ -48,6 +48,8 @@ import { OwnerDashboardPage } from "./pages/OwnerDashboardPage";
 import { ViewingsPage } from "./pages/ViewingsPage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { BulkUploadPage } from "./pages/BulkUploadPage";
+import { StudentVerificationPage } from "./pages/StudentVerificationPage";
+import { SavedSearchesPage } from "./pages/SavedSearchesPage";
 import { AdminRefundsPage } from "./pages/AdminRefundsPage";
 const MapPage = lazy(() => import("./pages/MapPage"));
 
@@ -81,6 +83,8 @@ export function App() {
           <Route path="/listings/:id/calendar" element={<OwnerCalendarPage />} />
           <Route path="/owner/dashboard" element={<OwnerDashboardPage />} />
           <Route path="/owner/bulk-upload" element={<BulkUploadPage />} />
+          <Route path="/student-verification" element={<StudentVerificationPage />} />
+          <Route path="/saved-searches" element={<SavedSearchesPage />} />
           <Route path="/viewings" element={<ViewingsPage />} />
           <Route path="/messages" element={<MessagesPage />} />
           <Route path="/map" element={<Suspense fallback={<p style={{ padding: "2rem" }}>Loading map…</p>}><MapPage /></Suspense>} />

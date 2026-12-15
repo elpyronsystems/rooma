@@ -5,7 +5,7 @@ export interface UnavailableRange { from: string; to: string; kind: "closed" | "
 export interface Availability { cancellationPolicy: CancellationPolicy; unavailable: UnavailableRange[] }
 export interface ListingBlock { id: string; startDate: string; endDate: string; note?: string | null }
 
-export const getAvailability = (listingId: string) => apiClient.get<Availability>(`/listings/${listingId}/availability`, false);
+export const getAvailability = (listingId: string) => apiClient.get<Availability>(`/listings/${listingId}/availability`);
 export const getBlocks = (listingId: string) => apiClient.get<{ blocks: ListingBlock[]; calendarToken: string | null }>(`/listings/${listingId}/blocks`);
 export const addBlock = (listingId: string, startDate: string, endDate: string, note?: string) =>
   apiClient.post<ListingBlock>(`/listings/${listingId}/blocks`, { startDate, endDate, note: note || undefined });

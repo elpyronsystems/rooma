@@ -117,7 +117,7 @@ export function AdminAccessPage() {
 
   if (challenge) {
     return (
-      <AuthLayout>
+      <AuthLayout variant="admin">
         <div className="auth-form">
           <MfaStep
             challenge={challenge}
@@ -136,10 +136,10 @@ export function AdminAccessPage() {
 
   if (!gateToken) {
     return (
-      <AuthLayout>
+      <AuthLayout variant="admin">
         <form className="auth-form" onSubmit={handleGateSubmit}>
           <h2>Admin Access</h2>
-          <p className="auth-form__intro">Enter the admin access code to continue.</p>
+          <p className="auth-form__intro">This area is for the Rooma team only. Enter your admin access code to continue.</p>
           <div className="auth-form__fields">
             <div className="field">
               <label htmlFor="accessCode">Admin access code</label>
@@ -163,7 +163,7 @@ export function AdminAccessPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout variant="admin">
       {(
         <form className="auth-form" onSubmit={step === "login" ? handleLoginSubmit : handleSignupSubmit}>
           <h2>{step === "login" ? "Admin Login" : "Create Admin Account"}</h2>

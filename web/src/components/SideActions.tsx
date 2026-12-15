@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { requestViewing, startConversation } from "../api/engagement";
@@ -10,6 +11,7 @@ const PROVIDER = ["landlord", "agent", "hotel_manager", "institution", "real_est
 
 /** Message the provider, and for properties, ask for a viewing. Seekers only. */
 export function SideActions({ listing }: { listing: Listing }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
@@ -50,8 +52,8 @@ export function SideActions({ listing }: { listing: Listing }) {
   return (
     <div className="eng-card">
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <button type="button" className="eng-btn eng-btn--ghost" onClick={() => { if (!need()) { setOpen(open === "msg" ? null : "msg"); setErr(null); } }}>Message provider</button>
-        {canView && <button type="button" className="eng-btn eng-btn--ghost" onClick={() => { if (!need()) { setOpen(open === "view" ? null : "view"); setErr(null); } }}>Book a viewing</button>}
+        <button type="button" className="eng-btn eng-btn--ghost" onClick={() => { if (!need()) { setOpen(open === "msg" ? null : "msg"); setErr(null); } }}>{t("booking.messageProvider")}</button>
+        {canView && <button type="button" className="eng-btn eng-btn--ghost" onClick={() => { if (!need()) { setOpen(open === "view" ? null : "view"); setErr(null); } }}>{t("booking.requestViewing")}</button>}
       </div>
       {done && <p className="eng-ok">{done}</p>}
       {open === "msg" && (
