@@ -81,4 +81,14 @@ describe("tourism booking", () => {
     expect(res.status).toBe(201);
     expect(prisma.booking.create.mock.calls[0][0].data.totalAmount).toBe("360.00");
   });
+  it("refuses to book a sample place", async () => {
+    prisma.booking.count.mockResolvedValue(0);
+    prisma.$transaction.mockImplementation(async (fn) => fn(prisma));
+    prisma.listing.findUnique.mockResolvedValue({ id: LISTING, ownerId: id(2), type: "tourism", status: "active", price: "120.00", currency: "GHS", studentsOnly: false });
+    prisma.user.findUnique.mockResolvedValue({ email: "sample-tourism@rooma.invalid" });
+    const res = await api("post", "/api/bookings", as(USER, "seeker")).send({ listingId: LISTING, guests: 1 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/sample place/);
+    expect(prisma.booking.create).not.toHaveBeenCalled();
+  });
 });

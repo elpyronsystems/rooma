@@ -4,6 +4,7 @@ const { canAccessListing } = require("../utils/studentAccess");
 const { recordAudit } = require("../utils/audit");
 const { bookingEvent } = require("../utils/notify");
 const { refundAmount } = require("../utils/cancellation");
+const { SAMPLE_OWNER_EMAIL } = require("../utils/sample");
 
 /**
  * Checks whether the requested date range overlaps with any existing
@@ -143,6 +144,10 @@ async function createBooking(req, res, next) {
         }
         if (!(await canAccessListing(listing, req.user))) {
           throw httpError(404, "Listing not found");
+        }
+        const owner = await tx.user?.findUnique?.({ where: { id: listing.ownerId }, select: { email: true } });
+        if (owner?.email === SAMPLE_OWNER_EMAIL) {
+          throw httpError(400, "This is a sample place to show how Rooma looks. Real places from tourism operators are coming soon.");
         }
 
         const totalAmount = await computeBookingPrice(tx, listing, {
