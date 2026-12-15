@@ -42,6 +42,16 @@ const adminGateSchema = z.object({
   accessCode: z.string().min(1, "Enter the admin access code").max(200),
 });
 
+const adminInviteTokenSchema = z.object({
+  token: z.string().min(20, "This invite link is incomplete").max(200),
+});
+
+const adminInviteAcceptSchema = z.object({
+  token: z.string().min(20, "This invite link is incomplete").max(200),
+  accessCode: z.string().min(1, "Enter the admin access code").max(200),
+  password: passwordSchema,
+});
+
 const verifyOtpSchema = z.object({
   userId: z.string().uuid("userId must be a valid UUID"),
   code: z.string().trim().min(5, "Enter the code from your email").max(20),
@@ -95,6 +105,8 @@ module.exports = {
   passwordSchema,
   signupSchema,
   adminSignupSchema,
+  adminInviteTokenSchema,
+  adminInviteAcceptSchema,
   adminGateSchema,
   adminLoginSchema,
   resendCodeSchema,

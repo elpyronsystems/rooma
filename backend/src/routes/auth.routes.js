@@ -6,12 +6,15 @@ const v = require("../validators/auth.validators");
 const rl = require("../middleware/rateLimit");
 
 const mfa = require("../controllers/mfa.controller");
+const invites = require("../controllers/adminInvites.controller");
 
 const router = express.Router();
 
 router.post("/signup", rl.signupLimiter, validate(v.signupSchema), c.signup);
 router.post("/admin-gate", rl.adminGateLimiter, validate(v.adminGateSchema), c.adminGate);
 router.post("/admin-login", rl.loginLimiter, validate(v.adminLoginSchema), c.adminLogin);
+router.post("/admin-invite/check", rl.otpLimiter, validate(v.adminInviteTokenSchema), invites.checkInvite);
+router.post("/admin-invite/accept", rl.adminGateLimiter, validate(v.adminInviteAcceptSchema), invites.acceptInvite);
 router.post("/admin-signup", rl.signupLimiter, validate(v.adminSignupSchema), c.adminSignup);
 router.post("/verify-otp", rl.otpLimiter, validate(v.verifyOtpSchema), c.verifyOtp);
 router.post("/resend-code", rl.otpLimiter, validate(v.resendCodeSchema), c.resendCode);

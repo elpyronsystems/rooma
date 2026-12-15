@@ -95,3 +95,28 @@ export interface AdminAnalytics {
 export async function getAnalytics(): Promise<AdminAnalytics> {
   return apiClient.get<AdminAnalytics>("/admin/analytics");
 }
+
+export interface AdminInvite {
+  id: string;
+  email: string;
+  fullName: string;
+  expiresAt: string;
+  createdAt?: string;
+  status: "pending" | "accepted" | "cancelled" | "expired";
+}
+
+export async function getAdminInvites(): Promise<AdminInvite[]> {
+  return apiClient.get<AdminInvite[]>("/admin/invites");
+}
+
+export async function createAdminInvite(params: {
+  fullName: string;
+  email: string;
+  currentPassword: string;
+}): Promise<{ invite: AdminInvite; inviteUrl: string; emailSent: boolean }> {
+  return apiClient.post("/admin/invites", params);
+}
+
+export async function cancelAdminInvite(id: string): Promise<void> {
+  await apiClient.delete<void>(`/admin/invites/${id}`);
+}

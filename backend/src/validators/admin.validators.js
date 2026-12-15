@@ -10,4 +10,10 @@ const adminUpdateUserSchema = z
     message: "Provide role, isSuspended or providerApproved",
   });
 
-module.exports = { adminUpdateUserSchema };
+const createAdminInviteSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter their full name").max(100),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(254),
+  currentPassword: z.string().min(1).max(128).optional(),
+});
+
+module.exports = { adminUpdateUserSchema, createAdminInviteSchema };

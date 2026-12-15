@@ -28,6 +28,21 @@ function sendPasswordResetEmail(user, resetUrl) {
   });
 }
 
+function sendAdminInviteEmail({ email, fullName, inviterName, inviteUrl }) {
+  return sendEmail({
+    to: email,
+    subject: "You're invited to the Rooma admin team",
+    html: wrap(
+      "Join the Rooma admin team",
+      `<p>Hi ${escapeHtml(fullName)},</p>
+       <p>${escapeHtml(inviterName)} has invited you to join the Rooma team as an admin.</p>
+       <p><a href="${escapeHtml(inviteUrl)}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;">Accept the invitation</a></p>
+       <p style="font-size: 13px;">You will be asked for the admin access code. ${escapeHtml(inviterName)} will give it to you directly, it is never sent by email. Then you choose your own password. The link works once and expires in 7 days.</p>`
+    ),
+    text: `Hi ${fullName}, ${inviterName} invited you to join the Rooma admin team. Accept here (works once, expires in 7 days): ${inviteUrl}\nYou will need the admin access code, which ${inviterName} gives you directly. Then you choose your own password.`,
+  });
+}
+
 function sendSecurityNotice(user, title, message) {
   if (!user.email) return Promise.resolve({ sent: false, reason: "no_email" });
   return sendEmail({
@@ -38,4 +53,4 @@ function sendSecurityNotice(user, title, message) {
   });
 }
 
-module.exports = { sendPasswordResetEmail, sendSecurityNotice };
+module.exports = { sendPasswordResetEmail, sendSecurityNotice, sendAdminInviteEmail };

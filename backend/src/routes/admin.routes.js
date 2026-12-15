@@ -21,7 +21,8 @@ const { requireAuth, requireRole, requireReauth } = require("../middleware/auth"
 const { passwordLimiter } = require("../middleware/rateLimit");
 const validate = require("../middleware/validate");
 const { payoutSettingsSchema } = require("../validators/payout.validators");
-const { adminUpdateUserSchema } = require("../validators/admin.validators");
+const { adminUpdateUserSchema, createAdminInviteSchema } = require("../validators/admin.validators");
+const invites = require("../controllers/adminInvites.controller");
 
 const router = express.Router();
 uuidParams(router);
@@ -32,6 +33,10 @@ router.use(requireAuth, requireRole("admin"));
 router.get("/users", getUsers);
 router.patch("/users/:id", validate(adminUpdateUserSchema), updateUser);
 router.delete("/users/:id", deleteUser);
+
+router.post("/invites", passwordLimiter, requireReauth, validate(createAdminInviteSchema), invites.createInvite);
+router.get("/invites", invites.listInvites);
+router.delete("/invites/:id", invites.revokeInvite);
 
 router.get("/listings", getAdminListings);
 

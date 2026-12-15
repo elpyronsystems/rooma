@@ -33,6 +33,7 @@ import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { AdminListingsPage } from "./pages/AdminListingsPage";
 import { AdminSupportPage } from "./pages/AdminSupportPage";
 import { AdminAccessPage } from "./pages/AdminAccessPage";
+import { AdminInvitePage } from "./pages/AdminInvitePage";
 import { AdminDocumentsPage } from "./pages/AdminDocumentsPage";
 import { AdminTestimonialsPage } from "./pages/AdminTestimonialsPage";
 import { AdminRoute } from "./components/AdminRoute";
@@ -104,6 +105,7 @@ export function App() {
           <Route path="/admin/support" element={<AdminRoute><AdminSupportPage /></AdminRoute>} />
           <Route path="/admin" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
           <Route path="/admin-access" element={<AdminAccessPage />} />
+          <Route path="/admin-invite" element={<AdminInvitePage />} />
           <Route path="/admin/documents" element={<AdminRoute><AdminDocumentsPage /></AdminRoute>} />
           <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
           <Route path="/admin/reports" element={<AdminRoute><AdminReportsPage /></AdminRoute>} />

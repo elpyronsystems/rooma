@@ -6,9 +6,10 @@ interface PasswordFieldProps {
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  placeholder?: string;
 }
 
-export function PasswordField({ id, value, onChange, required }: PasswordFieldProps) {
+export function PasswordField({ id, value, onChange, required, placeholder }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -19,6 +20,7 @@ export function PasswordField({ id, value, onChange, required }: PasswordFieldPr
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
+        placeholder={placeholder}
       />
       <button
         type="button"

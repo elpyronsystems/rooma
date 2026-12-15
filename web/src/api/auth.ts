@@ -47,6 +47,15 @@ export async function resendCode(userId: string): Promise<void> {
 }
 
 /** First gate for the admin area: trade the access code for a 15-minute pass. */
+export async function checkAdminInvite(token: string): Promise<{ fullName: string; email: string }> {
+  return apiClient.post<{ fullName: string; email: string }>("/auth/admin-invite/check", { token }, false);
+}
+
+export async function acceptAdminInvite(params: { token: string; accessCode: string; password: string }): Promise<string> {
+  const response = await apiClient.post<{ message: string }>("/auth/admin-invite/accept", params, false);
+  return response.message;
+}
+
 export async function adminGate(accessCode: string): Promise<string> {
   const response = await apiClient.post<{ gateToken: string }>("/auth/admin-gate", { accessCode }, false);
   return response.gateToken;
