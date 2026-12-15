@@ -28,12 +28,27 @@ function extractKey(storedValue) {
 }
 
 /**
+ * Photos that live outside our own bucket (for example the sample places,
+ * which use free photos from Wikimedia Commons) are stored as full links
+ * and must be returned as they are, not turned into an S3 key.
+ */
+function isExternalUrl(storedValue) {
+  if (!/^https?:\/\//.test(storedValue)) return false;
+  try {
+    return !new URL(storedValue).hostname.endsWith(".amazonaws.com");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Generates a temporary signed GET URL for one S3 object key. Used instead
  * of a permanent public URL because the bucket may not (and often should
  * not) be configured for public access, this works regardless of that
  * setting, and is the more secure default.
  */
 async function getSignedMediaUrl(storedValue) {
+  if (isExternalUrl(storedValue)) return storedValue;
   const key = extractKey(storedValue);
   const command = new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET, Key: key });
   return getSignedUrl(s3Client, command, { expiresIn: SIGNED_URL_EXPIRY_SECONDS });
@@ -64,4 +79,4 @@ async function attachSignedUrlsToListings(listings) {
   return listings;
 }
 
-module.exports = { getSignedMediaUrl, attachSignedUrlsToListing, attachSignedUrlsToListings };
+module.exports = { isExternalUrl, getSignedMediaUrl, attachSignedUrlsToListing, attachSignedUrlsToListings };

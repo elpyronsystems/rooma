@@ -4,7 +4,7 @@ const { detectFileType } = require("../utils/fileSignature");
 const s3Client = require("../config/s3");
 const prisma = require("../config/prisma");
 const { ALLOWED_MIME_TYPES } = require("../utils/mediaTypes");
-const { getSignedMediaUrl } = require("../utils/mediaUrls");
+const { getSignedMediaUrl, isExternalUrl } = require("../utils/mediaUrls");
 
 const MAX_MEDIA_PER_LISTING = 30;
 
@@ -118,9 +118,12 @@ async function deleteMedia(req, res, next) {
     // media.url is now the raw S3 key itself (not a full URL), since we
     // switched to signed URLs generated on demand rather than storing a
     // permanent public link.
-    await s3Client.send(
-      new DeleteObjectCommand({ Bucket: process.env.AWS_S3_BUCKET, Key: media.url })
-    );
+    // Photos hosted elsewhere (the sample places) have nothing in our bucket.
+    if (!isExternalUrl(media.url)) {
+      await s3Client.send(
+        new DeleteObjectCommand({ Bucket: process.env.AWS_S3_BUCKET, Key: media.url })
+      );
+    }
 
     await prisma.listingMedia.delete({ where: { id: mediaId } });
 

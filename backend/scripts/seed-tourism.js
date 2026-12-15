@@ -40,6 +40,25 @@ const PLACES = [
     about: "Sail around the volcanic island and watch the sun go down from the water." },
 ];
 
+// Free photos from Wikimedia Commons (credited in each description). They are
+// stored as full links; the API returns links outside our own bucket as they are.
+const PHOTOS = {
+  "Kakum canopy walk": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Canopy_walkway_in_Kakum_National_Park_6.jpg/960px-Canopy_walkway_in_Kakum_National_Park_6.jpg", by: "Ibnali1", licence: "CC BY-SA 4.0" },
+  "Cape Coast Castle tour": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Castle%2C_Cape_Coast_%28P1100223%29.jpg/960px-Castle%2C_Cape_Coast_%28P1100223%29.jpg", by: "Matti Blume", licence: "CC BY-SA 4.0" },
+  "Elmina Castle and fishing harbour": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Elmina_Castle_-_Ghana.jpg/960px-Elmina_Castle_-_Ghana.jpg", by: "Damien Halleux Radermecker", licence: "CC BY-SA 2.0" },
+  "Mole National Park safari": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Mole_National_Park%2C_West_Gonja_%28P1100448%29.jpg/960px-Mole_National_Park%2C_West_Gonja_%28P1100448%29.jpg", by: "Matti Blume", licence: "CC BY-SA 4.0" },
+  "Wli Waterfalls hike": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Wli_waterfalls_peak.jpg/960px-Wli_waterfalls_peak.jpg", by: "AbbeythanAnai", licence: "CC BY-SA 4.0" },
+  "Labadi Beach day": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Labadi_beach_3.jpg/960px-Labadi_beach_3.jpg", by: "Cca Raheem", licence: "CC BY 4.0" },
+  "Kwame Nkrumah Memorial Park and museum": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Kwame_Nkrumah_artworks_at_Kwame_Nkrumah_Mausoleum.jpg/960px-Kwame_Nkrumah_artworks_at_Kwame_Nkrumah_Mausoleum.jpg", by: "Maame1Yaa", licence: "CC BY 4.0" },
+  "Accra street food and market walk": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Tomato_sellers_9_-_Ghana.jpeg/960px-Tomato_sellers_9_-_Ghana.jpeg", by: "Runjiv", licence: "CC BY-SA 4.0" },
+  "Lake Bosumtwi day trip": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Lake_Bosomtwe_view.jpg/960px-Lake_Bosomtwe_view.jpg", by: "Samuel Adu Amankwaah", licence: "CC BY-SA 4.0" },
+  "Nzulezu stilt village by canoe": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Nzulezu_stilt_village.jpg/960px-Nzulezu_stilt_village.jpg", by: "Luke Bosman", licence: "CC BY-SA 1.0" },
+  "Boti Falls and Umbrella Rock": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Boti_Falls_Ghana_%283%29.jpg/960px-Boti_Falls_Ghana_%283%29.jpg", by: "Lauren Gardenbelle Fritts", licence: "CC BY-SA 2.0" },
+  "Larabanga Mosque and village visit": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Larabanga_Mosque_Ghana.jpg/960px-Larabanga_Mosque_Ghana.jpg", by: "Sathyan Velumani", licence: "CC BY-SA 3.0" },
+  "Pyramids of Giza day tour": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Great_Sphinx_of_Giza_%28%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D9%87%D9%88%D9%84%29.jpg/960px-Great_Sphinx_of_Giza_%28%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D9%87%D9%88%D9%84%29.jpg", by: "Petar Milosevic", licence: "CC BY-SA 4.0" },
+  "Santorini sunset sailing": { url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Oia_-_Santorini_2019.jpg/960px-Oia_-_Santorini_2019.jpg", by: "Anna Tsolidou", licence: "CC BY-SA 4.0" },
+};
+
 async function main() {
   const prisma = new PrismaClient();
   try {
@@ -65,12 +84,29 @@ async function main() {
           },
         })).id;
     let added = 0;
+    let photosAdded = 0;
     for (const p of PLACES) {
-      const exists = await prisma.listing.findFirst({ where: { ownerId, title: p.title } });
-      if (exists) continue;
+      const photo = PHOTOS[p.title];
+      const credit = photo ? `\nPhoto: ${photo.by}, ${photo.licence}, via Wikimedia Commons.` : "";
+      const exists = await prisma.listing.findFirst({ where: { ownerId, title: p.title }, include: { media: true } });
+      if (exists) {
+        // Places added earlier get their photo now.
+        if (photo && exists.media.length === 0) {
+          await prisma.listing.update({
+            where: { id: exists.id },
+            data: {
+              description: `${p.about}\n\n${NOTE}${credit}`,
+              media: { create: { mediaType: "image", url: photo.url, displayOrder: 0, isCover: true } },
+            },
+          });
+          photosAdded += 1;
+        }
+        continue;
+      }
       await prisma.listing.create({
         data: {
-          ownerId, type: "tourism", title: p.title, description: `${p.about}\n\n${NOTE}`,
+          ownerId, type: "tourism", title: p.title, description: `${p.about}\n\n${NOTE}${credit}`,
+          ...(photo ? { media: { create: { mediaType: "image", url: photo.url, displayOrder: 0, isCover: true } } } : {}),
           price: p.price, currency: "GHS", status: "active", address: `${p.city}, ${p.country || "Ghana"}`,
           latitude: p.lat, longitude: p.lng,
           tourismDetails: { create: { category: p.category, region: p.region, country: p.country || "Ghana", city: p.city, durationText: p.duration, maxGuests: p.max } },
@@ -78,7 +114,7 @@ async function main() {
       });
       added += 1;
     }
-    console.log(`Added ${added} sample tourism places (${PLACES.length - added} were already there).`);
+    console.log(`Added ${added} sample tourism places (${PLACES.length - added} were already there). Photos added to ${photosAdded} older places.`);
   } finally {
     await prisma.$disconnect();
   }
