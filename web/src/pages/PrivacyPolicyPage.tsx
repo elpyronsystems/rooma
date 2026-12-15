@@ -61,7 +61,7 @@ export function PrivacyPolicyPage() {
             <p>
               Rooma is built by eLPi.dev, the software development vertical of Elpyron Ltd. Ghana's
               accommodation search today is scattered across informal WhatsApp groups, unreliable
-              agents, and outdated listings — seekers waste time and money on physical inspections
+              agents, and outdated listings, seekers waste time and money on physical inspections
               that don't match what they were promised, while landlords, agents, and hotel managers
               lack a simple way to reach the people looking for a place to stay. Rooma brings
               hostels, hotels, rentals, and home sales into a single, verified platform to close
@@ -187,9 +187,9 @@ export function PrivacyPolicyPage() {
 
             <h3>B. With Seekers and Customers</h3>
             <p>
-              If you list a property on Rooma, information you choose to include in your listing —
+              If you list a property on Rooma, information you choose to include in your listing -
               property details, images and videos, pricing, availability, location, amenities, and
-              public business or provider information — may be displayed to users of the platform.
+              public business or provider information, may be displayed to users of the platform.
               You should not include personal or sensitive information in public listings unless you
               intend for that information to be visible to users.
             </p>
@@ -229,7 +229,7 @@ export function PrivacyPolicyPage() {
               ownership or authorization documents, property photographs or videos, location
               information, and camera-captured verification materials. Verification does not
               necessarily guarantee the quality, safety, legality, ownership, availability, or
-              suitability of every property or provider — users should exercise reasonable care and
+              suitability of every property or provider, users should exercise reasonable care and
               review all relevant information before making accommodation, rental, purchase, or
               financial decisions.
             </p>
@@ -337,7 +337,7 @@ export function PrivacyPolicyPage() {
                 Website: <a href="https://rooma.elpi.dev">https://rooma.elpi.dev</a>
               </p>
               <p className="privacy-contact-card__footer">
-                Rooma — A Product of eLPi.dev
+                Rooma, A Product of eLPi.dev
                 <br />
                 eLPi.dev is a Subsidiary of Elpyron Ltd.
               </p>

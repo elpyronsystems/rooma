@@ -12,7 +12,7 @@ const BENEFITS = [
   {
     title: "Fast, Reliable Booking",
     description:
-      "No back-and-forth with agents — search, compare, and confirm your stay directly through Rooma.",
+      "No back-and-forth with agents, search, compare, and confirm your stay directly through Rooma.",
     icon: <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />,
   },
   {
@@ -33,7 +33,7 @@ export function CSuitePage() {
         <h1>Business travel accommodation, without the hassle</h1>
         <p>
           For executives and business travelers who need reliable, verified stays in Accra
-          and beyond — Rooma cuts out the uncertainty of informal bookings.
+          and beyond, Rooma cuts out the uncertainty of informal bookings.
         </p>
         <div className="marketing-hero__cta">
           <Link to="/hotels" className="btn-primary--nav">

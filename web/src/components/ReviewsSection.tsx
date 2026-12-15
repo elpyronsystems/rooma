@@ -63,7 +63,7 @@ export function ReviewsSection({ listingId, listingType }: ReviewsSectionProps) 
       {isLoading && <p className="reviews-section__status">Loading reviews…</p>}
 
       {!isLoading && ratings.length === 0 && (
-        <p className="reviews-section__status">No reviews yet — be the first to share your experience.</p>
+        <p className="reviews-section__status">No reviews yet, be the first to share your experience.</p>
       )}
 
       <div className="reviews-list">
@@ -124,7 +124,7 @@ export function ReviewsSection({ listingId, listingType }: ReviewsSectionProps) 
           </div>
         ) : (
           <p className="reviews-section__status reviews-section__status--success">
-            Thanks — your review has been saved.
+            Thanks, your review has been saved.
           </p>
         )
       ) : (

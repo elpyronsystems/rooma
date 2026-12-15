@@ -2,7 +2,7 @@ const prisma = require("../config/prisma");
 const { recordAudit } = require("../utils/audit");
 const { publicName } = require("../utils/publicName");
 
-/** POST /api/listings/:listingId/report — a signed-in user flags a listing. */
+/** POST /api/listings/:listingId/report, a signed-in user flags a listing. */
 async function createReport(req, res, next) {
   try {
     const { listingId } = req.params;
@@ -16,13 +16,13 @@ async function createReport(req, res, next) {
       update: { reason, details: details || null, status: "open", resolvedAt: null },
       create: { listingId, reporterId: req.user.id, reason, details: details || null },
     });
-    res.status(201).json({ message: "Thanks — our team will look into this listing." });
+    res.status(201).json({ message: "Thanks, our team will look into this listing." });
   } catch (err) {
     next(err);
   }
 }
 
-/** GET /api/admin/reports — newest first, open ones on top. */
+/** GET /api/admin/reports, newest first, open ones on top. */
 async function adminListReports(req, res, next) {
   try {
     const reports = await prisma.listingReport.findMany({
@@ -49,7 +49,7 @@ async function adminListReports(req, res, next) {
   }
 }
 
-/** PATCH /api/admin/reports/:id — resolve or dismiss, optionally taking the listing down. */
+/** PATCH /api/admin/reports/:id, resolve or dismiss, optionally taking the listing down. */
 async function adminReviewReport(req, res, next) {
   try {
     const report = await prisma.listingReport.findUnique({ where: { id: req.params.id } });

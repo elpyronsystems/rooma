@@ -18,7 +18,7 @@ function buildS3Key(listingId, detectedExt) {
  * uploads each to S3, and records it against the listing.
  * Only the listing owner or an admin may upload media for a listing.
  *
- * The database stores the S3 *key*, not a permanent public URL — the
+ * The database stores the S3 *key*, not a permanent public URL, the
  * bucket may not have public access enabled (many company AWS accounts
  * block this at the org level as a security guardrail), so every read
  * path signs a temporary URL on demand instead. See utils/mediaUrls.js.
@@ -132,7 +132,7 @@ async function deleteMedia(req, res, next) {
 
 /**
  * PATCH /api/listings/:listingId/media/reorder
- * Body: { orderedIds: [mediaId, mediaId, ...] } — the full set of this
+ * Body: { orderedIds: [mediaId, mediaId, ...] }, the full set of this
  * listing's media IDs, in the desired display order. Sets displayOrder
  * to match array position. Owner or admin only.
  */
@@ -157,7 +157,7 @@ async function reorderMedia(req, res, next) {
     }
 
     // Verify every id actually belongs to this listing before touching
-    // anything — prevents an owner from reordering another listing's
+    // anything, prevents an owner from reordering another listing's
     // media by slipping a foreign id into the array.
     const existing = await prisma.listingMedia.findMany({ where: { listingId } });
     const existingIds = new Set(existing.map((m) => m.id));

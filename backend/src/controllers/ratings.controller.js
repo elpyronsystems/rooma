@@ -32,7 +32,7 @@ async function rateListing(req, res, next) {
     }
 
     // Only guests who actually stayed (booking confirmed or completed) can
-    // review — this stops fake reviews. Admins are exempt for moderation.
+    // review, this stops fake reviews. Admins are exempt for moderation.
     if (req.user.role !== "admin") {
       const stay = await prisma.booking.findFirst({
         where: { listingId, userId: req.user.id, status: { in: ["confirmed", "completed"] } },
@@ -77,7 +77,7 @@ async function rateListing(req, res, next) {
 
 /**
  * GET /api/listings/:listingId/ratings
- * Public — anyone browsing a listing can see its reviews.
+ * Public, anyone browsing a listing can see its reviews.
  */
 async function getListingRatings(req, res, next) {
   try {

@@ -3,7 +3,7 @@
   background-color: var(--color-bg-tint);
 }
 
-/* Hero — the branded welcome banner, big on desktop, compact on mobile */
+/* Hero, the branded welcome banner, big on desktop, compact on mobile */
 .admin-layout__hero {
   position: relative;
   overflow: hidden;

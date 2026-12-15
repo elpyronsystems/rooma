@@ -134,7 +134,7 @@ export function PaymentsPage() {
           setPanelState({ stage: "failed" });
         }
       } catch {
-        // A single failed poll isn't fatal — just try again next tick.
+        // A single failed poll isn't fatal, just try again next tick.
       }
     }, 4000);
   }
@@ -217,7 +217,7 @@ export function PaymentsPage() {
                     <p className="booking-row__location">{b.listing?.address || "Location not specified"}</p>
                     {(b.checkIn || b.checkOut) && (
                       <p className="booking-row__dates">
-                        {formatDate(b.checkIn) ?? "—"} → {formatDate(b.checkOut) ?? "—"}
+                        {formatDate(b.checkIn) ?? "-"} → {formatDate(b.checkOut) ?? "-"}
                       </p>
                     )}
                   </div>
@@ -281,7 +281,7 @@ export function PaymentsPage() {
                     {panelState.stage === "polling" && (
                       <div className="payment-pay-panel__status">
                         <p>
-                          Check your phone — a {selectedProvider === "mtn_momo" ? "MTN" : "Telecel"} prompt
+                          Check your phone, a {selectedProvider === "mtn_momo" ? "MTN" : "Telecel"} prompt
                           was sent to approve {b.currency} {parseFloat(b.totalAmount).toLocaleString()}.
                         </p>
                         <p className="payment-pay-panel__status-hint">Waiting for confirmation…</p>

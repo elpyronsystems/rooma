@@ -104,8 +104,8 @@ export function AdminAnalyticsPage() {
           </div>
 
           <div className="analytics-charts-row">
-            <MiniChart data={data.signupsLast30Days} label="Signups — last 30 days" />
-            <MiniChart data={data.bookingsLast30Days} label="Bookings — last 30 days" />
+            <MiniChart data={data.signupsLast30Days} label="Signups, last 30 days" />
+            <MiniChart data={data.bookingsLast30Days} label="Bookings, last 30 days" />
           </div>
 
           <div className="analytics-cards-grid">

@@ -16,7 +16,7 @@ const ROLE_LABELS = {
 
 const { publicName } = require("../utils/publicName");
 
-/** GET /api/testimonials — approved testimonials only, newest first. */
+/** GET /api/testimonials, approved testimonials only, newest first. */
 async function listPublic(req, res, next) {
   try {
     const rows = await prisma.testimonial.findMany({
@@ -39,7 +39,7 @@ async function listPublic(req, res, next) {
   }
 }
 
-/** GET /api/testimonials/prompt — should the weekly pop-up show for this user? */
+/** GET /api/testimonials/prompt, should the weekly pop-up show for this user? */
 async function promptStatus(req, res, next) {
   try {
     const user = await prisma.user.findUnique({
@@ -64,7 +64,7 @@ async function snoozeFor(userId) {
   });
 }
 
-/** POST /api/testimonials/snooze — "Maybe later": hide the pop-up for a week. */
+/** POST /api/testimonials/snooze, "Maybe later": hide the pop-up for a week. */
 async function snooze(req, res, next) {
   try {
     await snoozeFor(req.user.id);
@@ -74,7 +74,7 @@ async function snooze(req, res, next) {
   }
 }
 
-/** POST /api/testimonials — submit one; it waits for admin approval. */
+/** POST /api/testimonials, submit one; it waits for admin approval. */
 async function createTestimonial(req, res, next) {
   try {
     const user = await prisma.user.findUnique({

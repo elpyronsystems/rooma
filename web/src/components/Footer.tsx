@@ -18,7 +18,7 @@ export function Footer() {
 
       <div className="site-footer__bottom">
         <p>&copy; {year} Rooma. All rights reserved.</p>
-        <p className="site-footer__sign">A product of eLPi.dev — Elpyron Ltd.</p>
+        <p className="site-footer__sign">A product of eLPi.dev, Elpyron Ltd.</p>
       </div>
     </footer>
   );

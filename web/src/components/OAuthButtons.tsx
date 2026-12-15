@@ -6,12 +6,12 @@ import { safeRedirect } from "../utils/safeRedirect";
 import "./OAuthButtons.css";
 
 
-// Loaded at build time — leave blank in .env to hide that provider's
+// Loaded at build time, leave blank in .env to hide that provider's
 // button entirely rather than show one that can't work yet.
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const MICROSOFT_CLIENT_ID = import.meta.env.VITE_MICROSOFT_CLIENT_ID || "";
 
-// Google Identity Services attaches itself to window at runtime — no
+// Google Identity Services attaches itself to window at runtime, no
 // official npm types for the global, so this stays intentionally loose
 // rather than hand-typing their whole SDK surface.
 declare global {

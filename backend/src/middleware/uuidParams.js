@@ -1,5 +1,5 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ID_PARAMS = ["id", "listingId", "mediaId", "documentId", "bookingId"];
+const ID_PARAMS = ["id", "listingId", "mediaId", "documentId", "bookingId", "blockId", "conversationId"];
 
 /**
  * Rejects ids that aren't UUIDs before they reach the database, so garbage

@@ -1,6 +1,6 @@
 const { hasConflictingBooking } = require("../src/controllers/bookings.controller");
 
-// A minimal fake "tx" (transaction client) — only implements the two
+// A minimal fake "tx" (transaction client), only implements the two
 // Prisma calls hasConflictingBooking actually uses, so these tests check
 // the conflict logic itself without touching a real database.
 function makeFakeTx({ existingBookings = [], roomType = null }) {

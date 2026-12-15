@@ -17,7 +17,7 @@ export function ContactCard({ owner }: ContactCardProps) {
   const email = owner.contactEmail || owner.email;
   const whatsapp = owner.contactWhatsapp;
 
-  // No contact details set at all — nothing useful to show.
+  // No contact details set at all, nothing useful to show.
   if (!phone && !email && !whatsapp) return null;
 
   return (

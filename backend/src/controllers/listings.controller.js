@@ -4,7 +4,7 @@ const { recordAudit } = require("../utils/audit");
 const { applyBadges, BADGE_INCLUDE, BADGE_OWNER_FIELDS } = require("../utils/badges");
 
 // Public contact fields to show on a listing so seekers can reach the
-// provider — excludes passwordHash and anything else sensitive.
+// provider, excludes passwordHash and anything else sensitive.
 const OWNER_SELECT = {
   select: {
     id: true,
@@ -49,7 +49,7 @@ async function createListing(req, res, next) {
   try {
     const {
       type, title, description, price, currency,
-      priceNegotiable, address, latitude, longitude,
+      priceNegotiable, address, latitude, longitude, cancellationPolicy,
       hostelDetails, hotelDetails, rentalDetails, saleDetails,
     } = req.body;
 
@@ -70,10 +70,11 @@ async function createListing(req, res, next) {
         price,
         currency: currency || "GHS",
         priceNegotiable: !!priceNegotiable,
+        ...(cancellationPolicy && { cancellationPolicy }),
         address,
         latitude,
         longitude,
-        // Listings go live immediately for now — there's no admin
+        // Listings go live immediately for now, there's no admin
         // moderation workflow yet, so gating on "pending_review" (which
         // nothing ever promotes to "active") made every new listing
         // invisible on Home/Hotels/Properties/Hostels/Explore. Revisit
@@ -103,7 +104,7 @@ async function createListing(req, res, next) {
 
 /**
  * GET /api/listings
- * Search & filter — supports the roadmap's "advanced filtering"
+ * Search & filter, supports the roadmap's "advanced filtering"
  * (type, price range, location, university).
  * Query params: type, minPrice, maxPrice, universityId, lat, lng, radiusKm
  */
@@ -111,7 +112,8 @@ async function searchListings(req, res, next) {
   try {
     // req.query has already been validated and type-coerced by the
     // searchListingsSchema middleware (e.g. minPrice is a real number, not a string).
-    const { type, minPrice, maxPrice, universityId, search, lat, lng } = req.query;
+    const { type, minPrice, maxPrice, universityId, search, lat, lng, minRating, bedrooms, furnished, sort } = req.query;
+    const amenityList = String(req.query.amenities || "").split(",").map((a) => a.trim()).filter(Boolean).slice(0, 15);
     const nearMe = lat !== undefined && lng !== undefined;
     const radiusKm = req.query.radiusKm ?? 25;
 
@@ -128,6 +130,16 @@ async function searchListings(req, res, next) {
         : {}),
       ...(search ? { title: { contains: search, mode: "insensitive" } } : {}),
       ...(universityId ? { hostelDetails: { universityId } } : {}),
+      ...(minRating ? { averageRating: { gte: minRating } } : {}),
+      ...(amenityList.length ? { hotelDetails: { amenities: { hasEvery: amenityList } } } : {}),
+      ...(bedrooms !== undefined || furnished
+        ? {
+            OR: [
+              { rentalDetails: { ...(bedrooms !== undefined ? { bedrooms: { gte: bedrooms } } : {}), ...(furnished ? { furnished: furnished === "true" } : {}) } },
+              ...(furnished ? [] : [{ saleDetails: { bedrooms: { gte: bedrooms } } }]),
+            ],
+          }
+        : {}),
       ...(nearMe
         ? {
             // Cheap bounding box first so the database does the narrowing;
@@ -144,7 +156,11 @@ async function searchListings(req, res, next) {
     const listings = await prisma.listing.findMany({
       where,
       include: { media: { orderBy: [{ isCover: "desc" }, { displayOrder: "asc" }] }, hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT_WITH_BADGE_FIELDS, ...BADGE_INCLUDE },
-      orderBy: { createdAt: "desc" },
+      orderBy:
+        sort === "price_asc" ? { price: "asc" }
+        : sort === "price_desc" ? { price: "desc" }
+        : sort === "rating" ? [{ averageRating: "desc" }, { ratingCount: "desc" }]
+        : { createdAt: "desc" },
       take: nearMe ? 300 : 50,
     });
 
@@ -160,7 +176,7 @@ async function searchListings(req, res, next) {
         .slice(0, 50);
     }
 
-    // Media URLs are stored as bare S3 keys (see controllers/media.controller.js) —
+    // Media URLs are stored as bare S3 keys (see controllers/media.controller.js) -
     // sign them into temporary, directly-usable URLs before responding.
     await attachSignedUrlsToListings(results);
     results.forEach(applyBadges);
@@ -197,6 +213,11 @@ async function getListing(req, res, next) {
       return res.status(404).json({ error: "Listing not found" });
     }
 
+    // Count a view for the provider's dashboard (not their own, not hidden ones).
+    if (listing.status === "active" && req.user?.id !== listing.ownerId) {
+      Promise.resolve(prisma.listing.update({ where: { id: listing.id }, data: { viewCount: { increment: 1 } } })).catch(() => {});
+    }
+
     await attachSignedUrlsToListing(listing);
     applyBadges(listing);
 
@@ -208,8 +229,8 @@ async function getListing(req, res, next) {
 
 /**
  * GET /api/listings/mine
- * Returns every listing owned by the authenticated user — including
- * inactive ones — so an owner can manage their full portfolio, not just
+ * Returns every listing owned by the authenticated user, including
+ * inactive ones, so an owner can manage their full portfolio, not just
  * what's publicly visible.
  */
 async function getMyListings(req, res, next) {
@@ -232,7 +253,7 @@ async function getMyListings(req, res, next) {
  * PATCH /api/listings/:id
  * Updates a listing's own fields and/or its vertical-specific detail
  * record. Only the listing's owner or an admin may update it. Every
- * field is optional — send only what's changing.
+ * field is optional, send only what's changing.
  */
 async function updateListing(req, res, next) {
   try {
@@ -248,7 +269,7 @@ async function updateListing(req, res, next) {
     }
 
     const {
-      title, description, price, currency, priceNegotiable, address, latitude, longitude, status,
+      title, description, price, currency, priceNegotiable, address, latitude, longitude, status, cancellationPolicy,
       hostelDetails, hotelDetails, rentalDetails, saleDetails,
     } = req.body;
 
@@ -256,6 +277,7 @@ async function updateListing(req, res, next) {
 
     const baseData = {
       ...(title !== undefined && { title }),
+      ...(cancellationPolicy !== undefined && { cancellationPolicy }),
       ...(description !== undefined && { description }),
       ...(price !== undefined && { price }),
       ...(currency !== undefined && { currency }),
@@ -263,7 +285,7 @@ async function updateListing(req, res, next) {
       ...(address !== undefined && { address }),
       ...(latitude !== undefined && { latitude }),
       ...(longitude !== undefined && { longitude }),
-      // Owners can only toggle between active/inactive themselves — the
+      // Owners can only toggle between active/inactive themselves, the
       // other statuses (draft, pending_review, archived) are reserved
       // for the admin moderation flow, so we ignore anything else here
       // unless the requester is an admin.

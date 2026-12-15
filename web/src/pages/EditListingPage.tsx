@@ -1,3 +1,5 @@
+import { PolicyField } from "../components/PolicyField";
+import type { CancellationPolicy } from "../api/types";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
@@ -28,6 +30,7 @@ export function EditListingPage() {
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("GHS");
   const [priceNegotiable, setPriceNegotiable] = useState(false);
+  const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>("moderate");
   const [address, setAddress] = useState("");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -60,6 +63,7 @@ export function EditListingPage() {
         setPrice(data.price);
         setCurrency(data.currency);
         setPriceNegotiable(data.priceNegotiable);
+        setCancellationPolicy(data.cancellationPolicy ?? "moderate");
         setAddress(data.address ?? "");
         if (typeof data.latitude === "number" && typeof data.longitude === "number") {
           setPin({ lat: data.latitude, lng: data.longitude });
@@ -209,6 +213,7 @@ export function EditListingPage() {
         price: priceNumber,
         currency,
         priceNegotiable,
+        cancellationPolicy,
         address: address.trim() || undefined,
         latitude: pin ? pin.lat : null,
         longitude: pin ? pin.lng : null,
@@ -278,6 +283,10 @@ export function EditListingPage() {
             <input type="checkbox" checked={priceNegotiable} onChange={(e) => setPriceNegotiable(e.target.checked)} />
             Price is negotiable
           </label>
+
+          {listing && listing.type !== "sale" && (
+            <PolicyField value={cancellationPolicy} onChange={setCancellationPolicy} />
+          )}
 
           <div className="field">
             <label>Address</label>

@@ -31,7 +31,7 @@ async function getMyContact(req, res, next) {
 /**
  * PATCH /api/contact/me
  * Updates the authenticated user's contact details. Every field is
- * optional — a provider can fill in only what they want shown.
+ * optional, a provider can fill in only what they want shown.
  */
 async function updateMyContact(req, res, next) {
   try {

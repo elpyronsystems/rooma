@@ -62,7 +62,7 @@ export function ContactUsPage() {
     setIsSaving(true);
     try {
       await updateMyContact({ businessName, contactPhone, contactEmail, contactWhatsapp });
-      setSavedMessage("Saved — this will now show on all your listings.");
+      setSavedMessage("Saved, this will now show on all your listings.");
     } catch (err) {
       if (err instanceof ApiError && err.issues && err.issues.length > 0) {
         const errs: Record<string, string> = {};

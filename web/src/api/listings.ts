@@ -11,6 +11,8 @@ export interface SearchListingsParams {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  sort?: "newest" | "price_asc" | "price_desc" | "rating";
+  minRating?: number;
 }
 
 export async function searchListings(params: SearchListingsParams = {}): Promise<Listing[]> {
@@ -26,6 +28,9 @@ export async function searchListings(params: SearchListingsParams = {}): Promise
     if (params.radiusKm) query.set("radiusKm", String(params.radiusKm));
   }
 
+  if (params.sort) query.set("sort", params.sort);
+  if (params.minRating) query.set("minRating", String(params.minRating));
+
   const queryString = query.toString();
   return apiClient.get<Listing[]>(`/listings${queryString ? `?${queryString}` : ""}`, false);
 }
@@ -37,6 +42,7 @@ export interface CreateListingParams {
   price: number;
   currency?: string;
   priceNegotiable?: boolean;
+  cancellationPolicy?: "flexible" | "moderate" | "strict";
   address?: string;
   latitude?: number;
   longitude?: number;
@@ -64,6 +70,7 @@ export interface UpdateListingParams {
   price?: number;
   currency?: string;
   priceNegotiable?: boolean;
+  cancellationPolicy?: "flexible" | "moderate" | "strict";
   address?: string;
   latitude?: number | null;
   longitude?: number | null;

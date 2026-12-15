@@ -28,12 +28,12 @@ export function NotificationBell() {
           setItems(bookings.filter((b) => b.status === "pending"));
         } else {
           const bookings = await getMyBookings();
-          // Surface bookings that have moved out of "pending" — the
+          // Surface bookings that have moved out of "pending", the
           // seeker hasn't necessarily seen the outcome yet.
           setItems(bookings.filter((b) => b.status === "confirmed" || b.status === "rejected"));
         }
       } catch {
-        // Silently skip a failed poll — the bell just won't update this cycle.
+        // Silently skip a failed poll, the bell just won't update this cycle.
       }
     }
 

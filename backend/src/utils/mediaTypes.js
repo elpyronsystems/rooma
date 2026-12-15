@@ -8,7 +8,7 @@ const ALLOWED_MIME_TYPES = [
   "video/quicktime", // .mov
 ];
 
-// Ownership/property verification documents — images of a physical
+// Ownership/property verification documents, images of a physical
 // document, or a PDF scan. No video needed here.
 const ALLOWED_DOCUMENT_TYPES = [
   "image/jpeg",

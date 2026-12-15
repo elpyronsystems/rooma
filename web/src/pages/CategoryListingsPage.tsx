@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { Navbar } from "../components/Navbar";
 import { SearchBar } from "../components/SearchBar";
@@ -6,14 +7,15 @@ import { searchListings } from "../api/listings";
 import type { Listing } from "../api/types";
 import "./CategoryListingsPage.css";
 
-type SortKey = "recommended" | "price_low" | "price_high" | "newest";
+type SortKey = "recommended" | "price_low" | "price_high" | "newest" | "rating";
 type ListingType = "hostel" | "hotel" | "rental" | "sale";
 
 const SORT_PILLS: { key: SortKey; label: string }[] = [
   { key: "recommended", label: "Recommended" },
   { key: "newest", label: "Newly Added" },
   { key: "price_low", label: "Price: Low–High" },
-  { key: "price_high", label: "Price: High–Low" },
+  { key: "price_high", label: "Price: High-Low" },
+  { key: "rating", label: "Top rated" },
 ];
 
 const TYPE_LABELS: Record<ListingType, string> = {
@@ -140,6 +142,9 @@ export function CategoryListingsPage({ heroTitle, heroSubtitle, fixedTypes }: Ca
       case "price_high":
         result.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
         break;
+      case "rating":
+        result.sort((a, b) => parseFloat(b.averageRating || "0") - parseFloat(a.averageRating || "0"));
+        break;
       case "newest":
         result.sort(
           (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
@@ -241,6 +246,7 @@ export function CategoryListingsPage({ heroTitle, heroSubtitle, fixedTypes }: Ca
               <p className="category-results-count">
                 {isLoading ? "Searching…" : `${visible.length} results`}
               </p>
+              <Link to="/map" className="category-status__reset">View on map</Link>
               <div className="category-sort-pills">
                 {SORT_PILLS.map((pill) => (
                   <button

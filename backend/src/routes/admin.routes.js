@@ -13,6 +13,7 @@ const {
 } = require("../controllers/admin.controller");
 const { adminList: adminListTestimonials, adminReview: adminReviewTestimonial } = require("../controllers/testimonials.controller");
 const { reviewTestimonialSchema } = require("../validators/testimonials.validators");
+const { markRefundProcessed } = require("../controllers/bookings.controller");
 const { adminListReports, adminReviewReport } = require("../controllers/reports.controller");
 const { reviewReportSchema } = require("../validators/reports.validators");
 const { getPlatformPayoutSettings, updatePlatformPayoutSettings } = require("../controllers/payout.controller");
@@ -44,6 +45,18 @@ router.get("/analytics", getAnalytics);
 
 router.get("/testimonials", adminListTestimonials);
 router.patch("/testimonials/:id", validate(reviewTestimonialSchema), adminReviewTestimonial);
+
+router.get("/refunds", async (req, res, next) => {
+  try {
+    const prisma = require("../config/prisma");
+    const rows = await prisma.booking.findMany({
+      where: { refundStatus: { in: ["pending", "processed"] } }, orderBy: { cancelledAt: "desc" }, take: 200,
+      select: { id: true, refundAmount: true, refundStatus: true, currency: true, cancelledAt: true, listing: { select: { title: true } }, user: { select: { fullName: true, phoneNumber: true } } },
+    });
+    res.json(rows);
+  } catch (err) { next(err); }
+});
+router.patch("/bookings/:id/refund", markRefundProcessed);
 
 router.get("/reports", adminListReports);
 router.patch("/reports/:id", validate(reviewReportSchema), adminReviewReport);

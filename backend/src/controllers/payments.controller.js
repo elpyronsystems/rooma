@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
+const { bookingEvent } = require("../utils/notify");
 const { computeFees } = require("../config/payments");
 const { getAdapter } = require("../payments/adapters");
 
@@ -8,7 +9,7 @@ const VALID_PROVIDERS = ["mtn_momo", "telecel_cash", "bank", "paystack"];
 /**
  * Looks up the owner's payout settings for a listing and attempts to
  * send them their share (netAmount) of a successful payment. Never
- * throws to the caller on failure — a disbursement problem shouldn't
+ * throws to the caller on failure, a disbursement problem shouldn't
  * undo the fact that the seeker's payment already succeeded; it's
  * recorded as a failed/pending disbursement instead, visible to admins
  * for manual follow-up.
@@ -53,6 +54,13 @@ async function attemptDisbursement(payment) {
       .update({ where: { id: payment.id }, data: { disbursementStatus: "failed" } })
       .catch(() => {});
   }
+}
+
+/** Emails/SMS the guest and the provider that a payment arrived. Never throws. */
+function notifyPaid(bookingId) {
+  Promise.resolve(prisma.booking.findUnique({ where: { id: bookingId }, include: { listing: true } }))
+    .then((b) => b && bookingEvent("paid", b, b.listing))
+    .catch((err) => console.error("notifyPaid failed:", err.message));
 }
 
 /**
@@ -142,7 +150,7 @@ async function initiatePayment(req, res, next) {
         // Paystack requires an email; phone-only accounts get a placeholder.
         email: booking.user?.email || `user-${booking.userId}@mail.elpi.dev`,
         callbackUrl: `${process.env.FRONTEND_URL || ""}/payments`,
-        note: `Rooma booking payment — ${booking.listing?.title ?? "listing"}`,
+        note: `Rooma booking payment, ${booking.listing?.title ?? "listing"}`,
       });
 
       // Some providers (MTN) issue their own reference. Store it, because
@@ -233,7 +241,7 @@ async function verifyPaymentByReference(req, res, next) {
 
     if (verification.success) {
       const { payment: updated, firstTime } = await markSuccessful(payment, verification.paidAt || new Date());
-      if (firstTime) attemptDisbursement(updated); // fire-and-forget; never blocks the seeker's confirmation
+      if (firstTime) { attemptDisbursement(updated); notifyPaid(updated.bookingId); } // fire-and-forget; never blocks the seeker's confirmation
       return res.json(updated);
     }
 
@@ -276,7 +284,7 @@ async function getBookingPayment(req, res, next) {
 }
 
 /**
- * PATCH /api/payments/:id/confirm — admin only. This is the
+ * PATCH /api/payments/:id/confirm, admin only. This is the
  * primary path for bank transfers (there's no automated status check
  * possible), and a fallback for mobile money if polling ever misses a
  * result. Triggers the owner's disbursement the same as an automated
@@ -295,7 +303,7 @@ async function confirmManualPayment(req, res, next) {
     }
 
     const { payment: updated, firstTime } = await markSuccessful(payment, new Date());
-    if (firstTime) attemptDisbursement(updated);
+    if (firstTime) { attemptDisbursement(updated); notifyPaid(updated.bookingId); }
     res.json(updated);
   } catch (err) {
     next(err);

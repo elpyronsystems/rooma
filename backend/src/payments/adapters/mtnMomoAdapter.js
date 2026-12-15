@@ -1,6 +1,6 @@
 const { randomUUID } = require("crypto");
 
-// Sandbox by default — MTN issues your real production base URL and
+// Sandbox by default, MTN issues your real production base URL and
 // credentials only after they've approved your business (see the
 // deployment notes). Nothing here needs to change except environment
 // variables once that happens.
@@ -30,7 +30,7 @@ function notConfiguredError(what) {
 }
 
 // MTN's API expects Ghanaian numbers in international format (233...)
-// without the leading 0 — this is the one formatting detail that trips
+// without the leading 0, this is the one formatting detail that trips
 // up almost every first integration attempt.
 function toMsisdn(phoneNumber) {
   return phoneNumber.replace(/^0/, "233").replace(/\s+/g, "");
@@ -62,7 +62,7 @@ async function getAccessToken(product) {
 }
 
 /**
- * Starts a "Request to Pay" — this sends a push prompt directly to the
+ * Starts a "Request to Pay", this sends a push prompt directly to the
  * seeker's phone asking them to approve the charge in their MoMo app.
  * There's no checkout URL the way there is with card-based gateways;
  * the frontend needs to poll verifyPayment() until the seeker responds.
@@ -110,7 +110,7 @@ async function initiatePayment({ amount, currency, phoneNumber, reference, note 
 /**
  * Checks the real status of a Request to Pay. MTN doesn't push a
  * webhook the way Paystack does unless a callback host was configured
- * ahead of time on their portal — polling this on demand is the
+ * ahead of time on their portal, polling this on demand is the
  * reliable path regardless of that setup.
  */
 async function verifyPayment(referenceId, expected) {
@@ -153,7 +153,7 @@ async function verifyPayment(referenceId, expected) {
 /**
  * Sends the owner's share of a booking payment to their MoMo number.
  * Only ever called after the matching collection has already
- * succeeded — never disburse money that hasn't actually been received.
+ * succeeded, never disburse money that hasn't actually been received.
  */
 async function disburse({ amount, currency, phoneNumber, reference, note }) {
   if (!isDisbursementConfigured()) throw notConfiguredError("disbursements");

@@ -12,7 +12,7 @@ const PAYOUT_SELECT = {
 
 /**
  * GET /api/payout/me
- * The authenticated user's own payout destination — where their 95%
+ * The authenticated user's own payout destination, where their 95%
  * share of a booking payment gets sent.
  */
 async function getMyPayoutSettings(req, res, next) {
@@ -70,7 +70,7 @@ async function updateMyPayoutSettings(req, res, next) {
 
 /**
  * GET /api/admin/payout-settings
- * Where Rooma's own 5% commission gets sent — a single platform-wide
+ * Where Rooma's own 5% commission gets sent, a single platform-wide
  * setting, not per-user.
  */
 async function getPlatformPayoutSettings(req, res, next) {

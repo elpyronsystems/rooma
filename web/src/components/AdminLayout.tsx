@@ -11,6 +11,7 @@ const TABS = [
   { to: "/admin/support", label: "Support Inbox" },
   { to: "/admin/analytics", label: "Analytics" },
   { to: "/admin/reports", label: "Reports" },
+  { to: "/admin/refunds", label: "Refunds" },
   { to: "/admin/testimonials", label: "Testimonials" },
   { to: "/admin/payout-settings", label: "Payout Settings" },
   { to: "/account/security", label: "Security" },

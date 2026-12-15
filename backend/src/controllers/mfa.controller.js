@@ -221,7 +221,7 @@ async function totpDisable(req, res, next) {
   }
 }
 
-/** POST /api/auth/mfa/recovery  { password } — replaces every unused code. */
+/** POST /api/auth/mfa/recovery  { password }, replaces every unused code. */
 async function regenerateRecovery(req, res, next) {
   try {
     const user = await loadUser(req, res);
@@ -339,7 +339,7 @@ async function loginPasskeyVerify(req, res, next) {
   }
 }
 
-/** POST /api/auth/mfa/login/code  { mfaToken, code } — authenticator code or recovery code. */
+/** POST /api/auth/mfa/login/code  { mfaToken, code }, authenticator code or recovery code. */
 async function loginCode(req, res, next) {
   try {
     const user = await pendingUser(req, res);

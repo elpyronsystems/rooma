@@ -129,7 +129,7 @@ export function AdminUsersPage() {
             <div className="admin-table__row" key={u.id}>
               <span className="admin-table__name">{u.fullName}</span>
               <span className="admin-table__contact">
-                {u.phoneNumber ?? "—"}
+                {u.phoneNumber ?? "-"}
                 {u.email && <><br />{u.email}</>}
               </span>
               <span>

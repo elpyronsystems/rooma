@@ -83,7 +83,7 @@ export function OwnerPaymentsPage() {
 
       <div className="bookings-list-page">
         <div className="payments-banner">
-          Rooma takes a 5% platform fee on payments actually made through the site — the rest is
+          Rooma takes a 5% platform fee on payments actually made through the site, the rest is
           yours. Until a guest pays online, this page just tracks what's owed.
         </div>
 
@@ -138,7 +138,7 @@ export function OwnerPaymentsPage() {
                         </p>
                         {(b.checkIn || b.checkOut) && (
                           <p className="booking-row__dates">
-                            {formatDate(b.checkIn) ?? "—"} → {formatDate(b.checkOut) ?? "—"}
+                            {formatDate(b.checkIn) ?? "-"} → {formatDate(b.checkOut) ?? "-"}
                           </p>
                         )}
                       </div>

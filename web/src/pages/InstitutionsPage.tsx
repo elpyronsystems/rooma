@@ -63,7 +63,7 @@ export function InstitutionsPage() {
       <section className="marketing-section">
         <div className="marketing-section__header">
           <h2>Built for accommodation providers</h2>
-          <p>Everything you need to reach more students, travelers, and tenants — without the guesswork.</p>
+          <p>Everything you need to reach more students, travelers, and tenants, without the guesswork.</p>
         </div>
         <div className="marketing-grid">
           {BENEFITS.map((b) => (

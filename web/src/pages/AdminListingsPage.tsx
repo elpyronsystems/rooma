@@ -105,7 +105,7 @@ export function AdminListingsPage() {
                 {listing.title}
               </Link>
               <span className="admin-table__contact">
-                {listing.owner?.fullName ?? "—"}
+                {listing.owner?.fullName ?? "-"}
                 {listing.owner?.phoneNumber && <><br />{listing.owner.phoneNumber}</>}
               </span>
               <span style={{ textTransform: "capitalize" }}>{listing.type}</span>

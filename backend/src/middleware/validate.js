@@ -3,7 +3,7 @@
  * On failure, responds 400 with a clear list of what's wrong instead of
  * letting bad input reach Prisma (where it becomes an ugly 500 error).
  *
- * `source` selects which part of the request to validate — "body" (default)
+ * `source` selects which part of the request to validate, "body" (default)
  * or "query" for GET requests with filter/search params.
  */
 function validate(schema, source = "body") {

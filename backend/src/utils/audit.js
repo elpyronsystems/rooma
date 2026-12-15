@@ -1,7 +1,7 @@
 const prisma = require("../config/prisma");
 
 /**
- * Records an accountability entry. Never throws — a failed audit write
+ * Records an accountability entry. Never throws, a failed audit write
  * should never block the actual action it's recording; it's logged to
  * the console instead so it's still visible without breaking the request.
  */

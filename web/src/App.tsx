@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { LoginPage } from "./pages/LoginPage";
@@ -42,6 +43,13 @@ import { AdminAnalyticsPage } from "./pages/AdminAnalyticsPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { AccountSecurityPage } from "./pages/AccountSecurityPage";
+import { OwnerCalendarPage } from "./pages/OwnerCalendarPage";
+import { OwnerDashboardPage } from "./pages/OwnerDashboardPage";
+import { ViewingsPage } from "./pages/ViewingsPage";
+import { MessagesPage } from "./pages/MessagesPage";
+import { BulkUploadPage } from "./pages/BulkUploadPage";
+import { AdminRefundsPage } from "./pages/AdminRefundsPage";
+const MapPage = lazy(() => import("./pages/MapPage"));
 
 export function App() {
   return (
@@ -70,6 +78,13 @@ export function App() {
           <Route path="/listings/new" element={<CreateListingPage />} />
           <Route path="/listings/mine" element={<MyListingsPage />} />
           <Route path="/listings/:id/edit" element={<EditListingPage />} />
+          <Route path="/listings/:id/calendar" element={<OwnerCalendarPage />} />
+          <Route path="/owner/dashboard" element={<OwnerDashboardPage />} />
+          <Route path="/owner/bulk-upload" element={<BulkUploadPage />} />
+          <Route path="/viewings" element={<ViewingsPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/map" element={<Suspense fallback={<p style={{ padding: "2rem" }}>Loading map…</p>}><MapPage /></Suspense>} />
+          <Route path="/admin/refunds" element={<AdminRoute><AdminRefundsPage /></AdminRoute>} />
           <Route path="/payments" element={<PaymentsPage />} />
           <Route path="/owner/payments" element={<OwnerPaymentsPage />} />
           <Route path="/owner/payout-settings" element={<OwnerPayoutSettingsPage />} />

@@ -79,7 +79,7 @@ export function PhotoManager({ listingId, media, onChange }: PhotoManagerProps) 
   return (
     <div className="photo-manager">
       <p className="photo-manager__hint">
-        Drag to reorder. The starred photo is the cover — the first one seekers see.
+        Drag to reorder. The starred photo is the cover, the first one seekers see.
         {isSaving && " Saving…"}
       </p>
       {error && <div className="form-error">{error}</div>}

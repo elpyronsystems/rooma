@@ -1,7 +1,7 @@
 const request = require("supertest");
 const app = require("../src/app");
 
-describe("POST /api/auth/signup — validation", () => {
+describe("POST /api/auth/signup, validation", () => {
   it("rejects a request missing required fields", async () => {
     const res = await request(app).post("/api/auth/signup").send({});
     expect(res.status).toBe(400);
@@ -40,7 +40,7 @@ describe("POST /api/auth/signup — validation", () => {
   });
 });
 
-describe("POST /api/listings — validation", () => {
+describe("POST /api/listings, validation", () => {
   it("rejects a listing with a negative price", async () => {
     const res = await request(app)
       .post("/api/listings")
@@ -48,7 +48,7 @@ describe("POST /api/listings — validation", () => {
       .send({ type: "rental", title: "Test", price: -100 });
 
     // Auth runs before validation in this route, so an invalid token
-    // correctly short-circuits with 401 before price is even checked —
+    // correctly short-circuits with 401 before price is even checked -
     // this test just confirms the route requires auth as expected.
     expect(res.status).toBe(401);
   });

@@ -3,7 +3,7 @@ const jwksClient = require("jwks-rsa");
 
 // Both Google and Microsoft issue standard OpenID Connect ID tokens
 // signed with RS256, verifiable against their published public keys
-// (JWKS). One shared verifier handles both — only the JWKS endpoint,
+// (JWKS). One shared verifier handles both, only the JWKS endpoint,
 // issuer check, and expected audience (our own app's Client ID) differ
 // per provider.
 const PROVIDERS = {
@@ -16,7 +16,7 @@ const PROVIDERS = {
     jwksUri: "https://login.microsoftonline.com/common/discovery/v2.0/keys",
     // Multi-tenant Microsoft apps issue tokens with the signed-in
     // user's actual tenant id in the issuer URL, not the literal word
-    // "common" — so this checks the URL shape rather than an exact
+    // "common", so this checks the URL shape rather than an exact
     // string match.
     isValidIssuer: (iss) => /^https:\/\/login\.microsoftonline\.com\/[^/]+\/v2\.0$/.test(iss),
     clientIdEnvVar: "MICROSOFT_CLIENT_ID",

@@ -4,7 +4,7 @@ const { S3Client } = require("@aws-sdk/client-s3");
 //
 // Credentials: if AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY are set (local
 // development, or legacy setups) they are used explicitly. If they are NOT set,
-// the SDK's default provider chain is used — on Elastic Beanstalk this means the
+// the SDK's default provider chain is used, on Elastic Beanstalk this means the
 // EC2 instance profile (IAM role), so no long-lived keys need to be stored.
 // AWS_SESSION_TOKEN is only needed for temporary credentials (keys starting "ASIA").
 const hasExplicitKeys =

@@ -72,7 +72,7 @@ export function LoginPage() {
     <AuthLayout>
       <form className="auth-form" onSubmit={handleSubmit}>
         <h2>Log in</h2>
-        <p className="auth-form__intro">Welcome back — enter your details to continue.</p>
+        <p className="auth-form__intro">Welcome back, enter your details to continue.</p>
 
         <div className="auth-form__fields">
           <div className="field">

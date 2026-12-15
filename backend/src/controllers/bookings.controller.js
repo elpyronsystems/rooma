@@ -1,6 +1,8 @@
 const { Prisma } = require("@prisma/client");
 const prisma = require("../config/prisma");
 const { recordAudit } = require("../utils/audit");
+const { bookingEvent } = require("../utils/notify");
+const { refundAmount } = require("../utils/cancellation");
 
 /**
  * Checks whether the requested date range overlaps with any existing
@@ -10,7 +12,7 @@ const { recordAudit } = require("../utils/audit");
  *
  * For room-type bookings (hotels), a room type can have multiple units
  * available (roomType.quantityAvailable), so overlap alone isn't a
- * conflict — only when overlapping bookings already fill every unit.
+ * conflict, only when overlapping bookings already fill every unit.
  * For everything else (single-unit rentals/hostels/sales), any overlap
  * is a conflict.
  */
@@ -19,6 +21,14 @@ async function hasConflictingBooking(tx, { listingId, roomTypeId, checkIn, check
     // Listings without check-in/out dates (e.g. a straightforward sale
     // enquiry) have nothing to conflict on.
     return false;
+  }
+
+  // Dates the owner has closed always conflict, whatever the room type.
+  if (tx.listingBlock) {
+    const blocked = await tx.listingBlock.count({
+      where: { listingId, startDate: { lt: checkOut }, endDate: { gte: checkIn } },
+    });
+    if (blocked > 0) return true;
   }
 
   const overlapping = await tx.booking.findMany({
@@ -33,17 +43,17 @@ async function hasConflictingBooking(tx, { listingId, roomTypeId, checkIn, check
 
   if (roomTypeId) {
     const roomType = await tx.roomType.findUnique({ where: { id: roomTypeId } });
-    if (!roomType) return true; // treat a missing/invalid room type as a conflict — caller will 404 separately
+    if (!roomType) return true; // treat a missing/invalid room type as a conflict, caller will 404 separately
     return overlapping.length >= roomType.quantityAvailable;
   }
 
-  // Single-unit listing (rental/hostel bed/sale) — any overlap at all is a conflict.
+  // Single-unit listing (rental/hostel bed/sale), any overlap at all is a conflict.
   return overlapping.length > 0;
 }
 
 /**
  * POST /api/bookings
- * Seeker creates a booking request — starts as "pending" until the
+ * Seeker creates a booking request, starts as "pending" until the
  * manager/landlord confirms it (per the roadmap's requirement).
  *
  * Runs the conflict check and the insert inside a single serializable
@@ -158,6 +168,10 @@ async function createBooking(req, res, next) {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
     );
 
+    Promise.resolve(prisma.listing.findUnique({ where: { id: booking.listingId } }))
+      .then((l) => l && bookingEvent("requested", booking, l))
+      .catch(() => {});
+
     res.status(201).json(booking);
   } catch (err) {
     next(err);
@@ -174,7 +188,7 @@ async function getMyBookings(req, res, next) {
     const bookings = await prisma.booking.findMany({
       where: { userId: req.user.id },
       include: {
-        listing: { select: { id: true, title: true, address: true, type: true, currency: true } },
+        listing: { select: { id: true, title: true, address: true, type: true, currency: true, cancellationPolicy: true } },
         roomType: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -189,7 +203,7 @@ async function getMyBookings(req, res, next) {
 /**
  * GET /api/bookings/owner
  * Returns booking requests made against listings the authenticated user
- * owns — the data an owner's dashboard needs to confirm or reject
+ * owns, the data an owner's dashboard needs to confirm or reject
  * incoming requests. Naturally empty for a user who owns no listings.
  */
 async function getOwnerBookings(req, res, next) {
@@ -251,6 +265,7 @@ async function confirmBooking(req, res, next) {
       metadata: { listingId: booking.listingId },
     });
 
+    bookingEvent("confirmed", updated || booking, booking.listing);
     res.json(updated);
   } catch (err) {
     next(err);
@@ -259,7 +274,7 @@ async function confirmBooking(req, res, next) {
 
 /**
  * PATCH /api/bookings/:id/reject
- * Same ownership rule as confirm — only the listing owner or an admin
+ * Same ownership rule as confirm, only the listing owner or an admin
  * can reject a pending booking request.
  */
 async function rejectBooking(req, res, next) {
@@ -299,6 +314,7 @@ async function rejectBooking(req, res, next) {
       metadata: { listingId: booking.listingId },
     });
 
+    bookingEvent("rejected", updated || booking, booking.listing);
     res.json(updated);
   } catch (err) {
     next(err);
@@ -308,12 +324,12 @@ async function rejectBooking(req, res, next) {
 /**
  * PATCH /api/bookings/:id/cancel
  * A seeker can cancel their own booking, but only while it's still
- * pending or confirmed — a rejected/completed/already-cancelled booking
+ * pending or confirmed, a rejected/completed/already-cancelled booking
  * has nothing left to cancel.
  */
 async function cancelBooking(req, res, next) {
   try {
-    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id }, include: { listing: true } });
 
     if (!booking) {
       return res.status(404).json({ error: "Booking not found" });
@@ -327,16 +343,19 @@ async function cancelBooking(req, res, next) {
       return res.status(400).json({ error: `This booking is already ${booking.status} and can't be cancelled` });
     }
 
-    // Once money has been paid, cancelling needs a refund decision, which
-    // support handles; the app must not just flip the status.
+    // If money was paid, the listing's cancellation policy decides how much
+    // comes back. Rooma records the refund as "pending"; an admin sends the
+    // money back and marks it processed.
     const paid = await prisma.payment.findFirst({ where: { bookingId: booking.id, status: "successful" } });
-    if (paid) {
-      return res.status(409).json({ error: "This booking has been paid. Contact support to cancel and arrange a refund." });
-    }
+    const refund = paid ? refundAmount(booking.listing?.cancellationPolicy, booking.checkIn, paid.amount) : 0;
 
     const moved = await prisma.booking.updateMany({
       where: { id: booking.id, status: { in: ["pending", "confirmed"] } },
-      data: { status: "cancelled" },
+      data: {
+        status: "cancelled",
+        cancelledAt: new Date(),
+        ...(paid ? { refundAmount: refund, refundStatus: refund > 0 ? "pending" : "none" } : {}),
+      },
     });
     if (moved.count !== 1) {
       return res.status(409).json({ error: "This booking can no longer be cancelled." });
@@ -348,10 +367,31 @@ async function cancelBooking(req, res, next) {
       action: "booking.cancelled",
       entityType: "booking",
       entityId: booking.id,
-      metadata: { listingId: booking.listingId },
+      metadata: { listingId: booking.listingId, paid: Boolean(paid), refund },
     });
 
+    bookingEvent("cancelled", updated || booking, booking.listing, { refundAmount: refund });
     res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * PATCH /api/admin/bookings/:id/refund
+ * An admin has sent the refund back to the guest (Paystack dashboard or
+ * mobile money) and records that it is done.
+ */
+async function markRefundProcessed(req, res, next) {
+  try {
+    const moved = await prisma.booking.updateMany({
+      where: { id: req.params.id, refundStatus: "pending" },
+      data: { refundStatus: "processed" },
+    });
+    if (moved.count !== 1) return res.status(409).json({ error: "This booking has no pending refund." });
+    await prisma.payment.updateMany({ where: { bookingId: req.params.id, status: "successful" }, data: { status: "refunded" } });
+    await recordAudit({ actorId: req.user.id, action: "booking.refund_processed", entityType: "booking", entityId: req.params.id });
+    res.json({ id: req.params.id, refundStatus: "processed" });
   } catch (err) {
     next(err);
   }
@@ -362,6 +402,7 @@ module.exports = {
   confirmBooking,
   rejectBooking,
   cancelBooking,
+  markRefundProcessed,
   getMyBookings,
   getOwnerBookings,
   hasConflictingBooking,

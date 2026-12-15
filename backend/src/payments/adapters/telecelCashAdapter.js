@@ -1,10 +1,10 @@
-// IMPORTANT — read before use: unlike the MTN MoMo adapter next to this
+// IMPORTANT, read before use: unlike the MTN MoMo adapter next to this
 // file, I don't have verified, current documentation for Telecel Cash's
 // actual merchant API endpoints, so this file is a correctly-shaped
 // STUB, not a tested integration. It matches the same
 // isConfigured/initiatePayment/verifyPayment/disburse contract every
 // other adapter uses, so the rest of the app (routes, controllers,
-// frontend) never needs to change — but the actual fetch() calls below
+// frontend) never needs to change, but the actual fetch() calls below
 // need their URLs, headers, and request/response shapes corrected once
 // you have Telecel's real developer portal access and docs. Search
 // "Telecel Cash API Ghana developer" or contact your Telecel business
@@ -34,7 +34,7 @@ function notConfiguredError(what) {
 async function initiatePayment({ amount, currency, phoneNumber, reference, note }) {
   if (!isConfigured()) throw notConfiguredError("payments");
 
-  // Placeholder request — confirm the real base URL, path, headers,
+  // Placeholder request, confirm the real base URL, path, headers,
   // and body field names against Telecel's actual documentation before
   // relying on this.
   const response = await fetch(`${process.env.TELECEL_CASH_BASE_URL || ""}/collections/request`, {

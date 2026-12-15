@@ -11,7 +11,7 @@ import "./AuthForms.css";
 
 const PHONE_PATTERN = /^0\d{9}$/;
 
-// "admin" is intentionally excluded here — matches the backend's
+// "admin" is intentionally excluded here, matches the backend's
 // validation, which never allows a signup request to self-assign admin access.
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: "seeker", label: "Seeker (student, traveller, home buyer)" },

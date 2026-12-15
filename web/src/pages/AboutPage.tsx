@@ -6,7 +6,7 @@ const VALUES = [
   {
     title: "Transparency",
     description:
-      "Clear pricing, verified listings, and honest information — no more guessing what you'll actually get.",
+      "Clear pricing, verified listings, and honest information, no more guessing what you'll actually get.",
     icon: <path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21Z" />,
   },
   {
@@ -18,7 +18,7 @@ const VALUES = [
   {
     title: "Accessibility",
     description:
-      "One platform across Android, iOS, and the web, so anyone — student or executive — can find a place to stay.",
+      "One platform across Android, iOS, and the web, so anyone, student or executive, can find a place to stay.",
     icon: <path d="M12 2C7.6 2 4 5.4 4 9.6 4 15 12 22 12 22s8-7 8-12.4C20 5.4 16.4 2 12 2Z" />,
   },
 ];

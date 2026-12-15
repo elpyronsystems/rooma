@@ -50,7 +50,7 @@ export function HotelsPage() {
       setIsLoading(true);
       setLoadError(null);
       try {
-        // minPrice/maxPrice are genuinely sent to the backend — it supports
+        // minPrice/maxPrice are genuinely sent to the backend, it supports
         // that filter natively. Star rating and amenities are filtered
         // client-side below, since they live in hotelDetails, which the
         // backend already includes in the response but doesn't yet filter on.
@@ -215,7 +215,7 @@ export function HotelsPage() {
                 value={minPrice}
                 onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value)))}
               />
-              <span>—</span>
+              <span>-</span>
               <input
                 type="number"
                 min={minPrice}

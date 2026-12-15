@@ -30,7 +30,7 @@ function extractKey(storedValue) {
 /**
  * Generates a temporary signed GET URL for one S3 object key. Used instead
  * of a permanent public URL because the bucket may not (and often should
- * not) be configured for public access — this works regardless of that
+ * not) be configured for public access, this works regardless of that
  * setting, and is the more secure default.
  */
 async function getSignedMediaUrl(storedValue) {
@@ -42,7 +42,7 @@ async function getSignedMediaUrl(storedValue) {
 /**
  * Mutates a single listing's `media` array in place, replacing each stored
  * S3 key with a freshly signed URL. Safe to call on a listing that has no
- * media array (e.g. a partial select) — it's a no-op in that case.
+ * media array (e.g. a partial select), it's a no-op in that case.
  */
 async function attachSignedUrlsToListing(listing) {
   if (!listing || !Array.isArray(listing.media)) return listing;

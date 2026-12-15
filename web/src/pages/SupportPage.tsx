@@ -292,7 +292,7 @@ export function SupportPage() {
           {filteredFaqs.length > 0 ? (
             <FaqAccordion items={filteredFaqs} />
           ) : (
-            <p className="support-faq__empty">No FAQs match "{searchTerm}" — try the contact form instead.</p>
+            <p className="support-faq__empty">No FAQs match "{searchTerm}", try the contact form instead.</p>
           )}
         </div>
 
@@ -431,7 +431,7 @@ export function SupportPage() {
 
             <div className="support-sidebar__footer">
               <p className="support-sidebar__footer-title">We're here for you</p>
-              <p>Your experience matters to us. Reach out anytime — we're just a message away.</p>
+              <p>Your experience matters to us. Reach out anytime, we're just a message away.</p>
             </div>
           </div>
         </div>

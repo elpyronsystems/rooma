@@ -1,5 +1,5 @@
 // Trust badges shown on listing cards and pages. They are worked out from
-// facts in the database — a provider can't give themselves one.
+// facts in the database, a provider can't give themselves one.
 const TOP_RATED_MIN_REVIEWS = 3;
 const TOP_RATED_MIN_AVERAGE = 4.5;
 
@@ -27,6 +27,8 @@ function applyBadges(listing) {
   if (!listing) return listing;
   listing.badges = computeBadges(listing);
   delete listing.documents;
+  // The private calendar feed token must never appear in public responses.
+  delete listing.calendarToken;
   if (listing.owner) {
     delete listing.owner.role;
     delete listing.owner.providerApprovedAt;

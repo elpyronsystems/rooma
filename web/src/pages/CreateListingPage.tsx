@@ -1,3 +1,5 @@
+import { PolicyField } from "../components/PolicyField";
+import type { CancellationPolicy } from "../api/types";
 import { lazy, Suspense, useState, type FormEvent } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
@@ -20,7 +22,7 @@ type ListingType = "hostel" | "hotel" | "rental" | "sale";
 type Step = "form" | "media" | "documents" | "done";
 
 // Rentals and sales are property transactions that benefit from an
-// ownership/authorization document — hostels and hotels don't have an
+// ownership/authorization document, hostels and hotels don't have an
 // equivalent concept, so the document step only shows for these two types.
 const DOCUMENT_REQUIRED_TYPES: ListingType[] = ["rental", "sale"];
 
@@ -32,7 +34,7 @@ const DOCUMENT_TYPE_OPTIONS: { value: DocumentType; label: string }[] = [
 ];
 
 // 50MB per file, matching the backend's own limit (src/middleware/upload.js)
-// — enforcing it client-side too avoids a slow upload attempt that the
+//, enforcing it client-side too avoids a slow upload attempt that the
 // server would reject anyway.
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
@@ -52,6 +54,7 @@ export function CreateListingPage() {
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("GHS");
   const [priceNegotiable, setPriceNegotiable] = useState(false);
+  const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>("moderate");
   const [address, setAddress] = useState("");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -181,6 +184,7 @@ export function CreateListingPage() {
         price: priceNumber,
         currency,
         priceNegotiable,
+        cancellationPolicy,
         address: address.trim() || undefined,
         ...(pin ? { latitude: pin.lat, longitude: pin.lng } : {}),
         ...buildDetails(),
@@ -218,7 +222,7 @@ export function CreateListingPage() {
 
     if (rejectedNames.length > 0) {
       setFileSelectError(
-        `Skipped ${rejectedNames.join(", ")} — only JPEG, PNG, WEBP images and MP4/MOV videos up to 50MB are allowed.`
+        `Skipped ${rejectedNames.join(", ")}, only JPEG, PNG, WEBP images and MP4/MOV videos up to 50MB are allowed.`
       );
     }
 
@@ -271,7 +275,7 @@ export function CreateListingPage() {
 
     if (rejectedNames.length > 0) {
       setDocSelectError(
-        `Skipped ${rejectedNames.join(", ")} — only JPEG, PNG, WEBP images and PDF files up to 50MB are allowed.`
+        `Skipped ${rejectedNames.join(", ")}, only JPEG, PNG, WEBP images and PDF files up to 50MB are allowed.`
       );
     }
 
@@ -351,6 +355,10 @@ export function CreateListingPage() {
               <input type="checkbox" checked={priceNegotiable} onChange={(e) => setPriceNegotiable(e.target.checked)} />
               Price is negotiable
             </label>
+
+            {(type === "hostel" || type === "hotel" || type === "rental") && (
+              <PolicyField value={cancellationPolicy} onChange={setCancellationPolicy} />
+            )}
 
             <div className="field">
               <label>Address</label>
@@ -450,7 +458,7 @@ export function CreateListingPage() {
           <div className="create-listing-form">
             <h1>Add Photos</h1>
             <p className="create-listing-form__intro">
-              Add photos or a short video of your listing. JPEG, PNG, WEBP, MP4, or MOV — up to 50MB each.
+              Add photos or a short video of your listing. JPEG, PNG, WEBP, MP4, or MOV, up to 50MB each.
             </p>
 
             <label className="create-listing-dropzone">
@@ -521,7 +529,7 @@ export function CreateListingPage() {
           <div className="create-listing-form">
             <h1>Add Property Document</h1>
             <p className="create-listing-form__intro">
-              For rentals and sales, add an ownership or authorization document — this helps us
+              For rentals and sales, add an ownership or authorization document, this helps us
               verify the listing and builds trust with seekers. Accepted: JPEG, PNG, WEBP, or PDF,
               up to 50MB each.
             </p>

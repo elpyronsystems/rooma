@@ -30,12 +30,12 @@ router.post("/change-password", rl.passwordLimiter, requireAuth, validate(v.chan
 router.post("/forgot-password", rl.forgotPasswordLimiter, validate(v.forgotPasswordSchema), c.forgotPassword);
 router.post("/reset-password", rl.passwordLimiter, validate(v.resetPasswordSchema), c.resetPassword);
 
-// Second sign-in step (passkeys / authenticator app) — finishing a login.
+// Second sign-in step (passkeys / authenticator app), finishing a login.
 router.post("/mfa/login/passkey/options", rl.mfaLimiter, validate(v.mfaTokenSchema), mfa.loginPasskeyOptions);
 router.post("/mfa/login/passkey", rl.mfaLimiter, validate(v.mfaPasskeyLoginSchema), mfa.loginPasskeyVerify);
 router.post("/mfa/login/code", rl.mfaLimiter, validate(v.mfaCodeSchema), mfa.loginCode);
 
-// Second sign-in step — managing it (signed in; password asked for again).
+// Second sign-in step, managing it (signed in; password asked for again).
 router.get("/mfa", requireAuth, mfa.status);
 router.post("/mfa/passkey/options", rl.passwordLimiter, requireAuth, validate(v.passwordOnlySchema), mfa.passkeyRegisterOptions);
 router.post("/mfa/passkey/register", rl.passwordLimiter, requireAuth, validate(v.passkeyRegisterSchema), mfa.passkeyRegisterVerify);

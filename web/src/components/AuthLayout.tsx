@@ -41,7 +41,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               place to stay
             </h1>
             <p className="auth-layout__subhead">
-              Hostels, hotels, rentals, and homes for sale — one place to search across
+              Hostels, hotels, rentals, and homes for sale, one place to search across
               Ghana.
             </p>
             <div className="auth-layout__badges">

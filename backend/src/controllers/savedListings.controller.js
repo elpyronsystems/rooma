@@ -15,7 +15,7 @@ async function saveListing(req, res, next) {
     }
 
     // Composite primary key (userId + listingId) means a duplicate save
-    // simply matches the existing row — upsert avoids a 500 on repeat saves.
+    // simply matches the existing row, upsert avoids a 500 on repeat saves.
     const saved = await prisma.savedListing.upsert({
       where: { userId_listingId: { userId: req.user.id, listingId } },
       update: {},

@@ -96,6 +96,10 @@ model User {
   mfaRecoveryHashes String[] @default([]) @map("mfa_recovery_hashes")
   passkeys         WebauthnCredential[]
   listingReports   ListingReport[]
+  viewingRequests  ViewingRequest[]
+  conversationsAsSeeker Conversation[] @relation("ConversationSeeker")
+  conversationsAsOwner  Conversation[] @relation("ConversationOwner")
+  messagesSent     Message[]
   isSuspended      Boolean   @default(false) @map("is_suspended")
   profilePhotoUrl  String?   @map("profile_photo_url")
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -206,6 +210,12 @@ model Listing {
   ratings         Rating[]
   savedBy         SavedListing[]
   reports         ListingReport[]
+  cancellationPolicy String     @default("moderate") @map("cancellation_policy")
+  viewCount       Int           @default(0) @map("view_count")
+  calendarToken   String?       @unique @map("calendar_token")
+  blocks          ListingBlock[]
+  viewings        ViewingRequest[]
+  conversations   Conversation[]
 
   @@map("listings")
 }
@@ -347,6 +357,11 @@ model Booking {
   currency     String        @default("GHS")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
+  cancelledAt  DateTime?     @map("cancelled_at")
+  // Refund owed to the guest after a paid booking was cancelled. "pending"
+  // until an admin has sent the money back and marked it "processed".
+  refundAmount Decimal?      @map("refund_amount") @db.Decimal(12, 2)
+  refundStatus String?       @map("refund_status")
 
   payments     Payment[]
 
@@ -529,4 +544,68 @@ model ListingReport {
   @@unique([listingId, reporterId])
   @@index([status, createdAt])
   @@map("listing_reports")
+}
+
+// Dates an owner has closed (maintenance, own use, booked elsewhere).
+model ListingBlock {
+  id        String   @id @default(uuid())
+  listingId String   @map("listing_id")
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([listingId, startDate])
+  @@map("listing_blocks")
+}
+
+// "Book a viewing" for properties for sale or rent.
+model ViewingRequest {
+  id            String   @id @default(uuid())
+  listingId     String   @map("listing_id")
+  listing       Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId        String   @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredDate DateTime @map("preferred_date")
+  note          String?
+  status        String   @default("pending")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([listingId, status])
+  @@index([userId])
+  @@map("viewing_requests")
+}
+
+model Conversation {
+  id            String    @id @default(uuid())
+  listingId     String    @map("listing_id")
+  listing       Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  seekerId      String    @map("seeker_id")
+  seeker        User      @relation("ConversationSeeker", fields: [seekerId], references: [id], onDelete: Cascade)
+  ownerId       String    @map("owner_id")
+  owner         User      @relation("ConversationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime  @default(now()) @map("last_message_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  messages      Message[]
+
+  @@unique([listingId, seekerId])
+  @@index([seekerId, lastMessageAt])
+  @@index([ownerId, lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String       @map("sender_id")
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  readAt         DateTime?    @map("read_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }

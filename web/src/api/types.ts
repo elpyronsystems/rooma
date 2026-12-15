@@ -69,10 +69,13 @@ export interface OwnerContact {
   contactWhatsapp?: string;
 }
 
+export type CancellationPolicy = "flexible" | "moderate" | "strict";
+
 export type BadgeKey = "verified_provider" | "documents_verified" | "institution" | "top_rated";
 
 export interface Listing {
   badges?: BadgeKey[];
+  cancellationPolicy?: CancellationPolicy;
   id: string;
   type: "hostel" | "hotel" | "rental" | "sale";
   title: string;
@@ -118,7 +121,9 @@ export interface Booking {
   totalAmount: string;
   currency: string;
   createdAt?: string;
-  listing?: { id: string; title: string; address?: string; type: string; currency: string };
+  refundAmount?: string | null;
+  refundStatus?: "pending" | "processed" | "none" | null;
+  listing?: { id: string; title: string; address?: string; type: string; currency: string; cancellationPolicy?: CancellationPolicy };
   roomType?: { id: string; name: string };
   user?: { id: string; fullName: string; phoneNumber?: string };
 }

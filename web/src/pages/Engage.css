@@ -1,0 +1,40 @@
+.eng-page { min-height: 100vh; background: var(--color-bg, #fff); }
+.eng-wrap { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.eng-wrap h1 { margin: 0 0 0.25rem; }
+.eng-sub { color: var(--color-ink-muted); margin: 0 0 1.25rem; }
+.eng-card { border: 1px solid var(--color-line); border-radius: var(--radius); padding: 1rem 1.25rem; background: var(--color-surface); margin-bottom: 1rem; }
+.eng-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
+.eng-stat { border: 1px solid var(--color-line); border-radius: var(--radius); padding: 0.75rem 1rem; background: var(--color-surface); }
+.eng-stat b { display: block; font-size: 1.5rem; }
+.eng-stat span { color: var(--color-ink-muted); font-size: 0.85rem; }
+.eng-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.eng-table th, .eng-table td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--color-line); }
+.eng-scroll { overflow-x: auto; }
+.eng-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; }
+.eng-row label { display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.eng-row input, .eng-row select, .eng-form textarea, .eng-form input, .eng-form select { font: inherit; padding: 0.5rem; border: 1px solid var(--color-line); border-radius: var(--radius); }
+.eng-btn { padding: 0.5rem 1rem; border-radius: var(--radius); border: 0; background: var(--color-primary); color: #fff; font: inherit; cursor: pointer; }
+.eng-btn:disabled { opacity: 0.6; cursor: default; }
+.eng-btn--ghost { background: transparent; color: var(--color-ink-muted); border: 1px solid var(--color-line); }
+.eng-err { color: var(--color-error); margin: 0.5rem 0; }
+.eng-ok { color: var(--color-success, #1a7f37); margin: 0.5rem 0; }
+.eng-muted { color: var(--color-ink-muted); font-size: 0.85rem; }
+.eng-form { display: grid; gap: 0.75rem; }
+.eng-code { word-break: break-all; font-family: monospace; font-size: 0.8rem; background: var(--color-surface); border: 1px solid var(--color-line); padding: 0.5rem; border-radius: var(--radius); display: block; }
+.chat { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; min-height: 420px; }
+.chat__list { border: 1px solid var(--color-line); border-radius: var(--radius); overflow: auto; max-height: 70vh; }
+.chat__item { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--color-line); padding: 0.75rem; font: inherit; cursor: pointer; }
+.chat__item--on { background: var(--color-surface); }
+.chat__item small { display: block; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat__badge { background: var(--color-primary); color: #fff; border-radius: 99px; padding: 0 0.45rem; font-size: 0.75rem; margin-left: 0.4rem; }
+.chat__pane { border: 1px solid var(--color-line); border-radius: var(--radius); display: flex; flex-direction: column; max-height: 70vh; }
+.chat__msgs { flex: 1; overflow: auto; padding: 1rem; display: grid; gap: 0.5rem; align-content: start; }
+.chat__msg { max-width: 80%; padding: 0.5rem 0.75rem; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-line); overflow-wrap: anywhere; }
+.chat__msg--mine { justify-self: end; background: var(--color-primary); color: #fff; border-color: transparent; }
+.chat__send { display: flex; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--color-line); }
+.chat__send input { flex: 1; font: inherit; padding: 0.5rem; border: 1px solid var(--color-line); border-radius: var(--radius); }
+@media (max-width: 720px) { .chat { grid-template-columns: 1fr; } }
+.map-page__map { height: 70vh; border-radius: var(--radius); border: 1px solid var(--color-line); }
+.side-action { margin-top: 0.75rem; }
+.side-action textarea, .side-action input { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; border: 1px solid var(--color-line); border-radius: var(--radius); margin: 0.25rem 0 0.5rem; }
+.side-action__title { font-weight: 600; margin: 0; }

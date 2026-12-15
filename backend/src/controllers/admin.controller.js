@@ -35,7 +35,7 @@ const VALID_ROLES = ["seeker", "landlord", "agent", "hotel_manager", "institutio
 
 /**
  * PATCH /api/admin/users/:id
- * Body: { role?, isSuspended? } — either or both. An admin can't
+ * Body: { role?, isSuspended? }, either or both. An admin can't
  * suspend or demote themselves through this endpoint, avoiding an
  * accidental lockout.
  */
@@ -254,7 +254,7 @@ async function updateDocument(req, res, next) {
 
 /**
  * GET /api/admin/analytics
- * Aggregate counts for a lightweight admin dashboard — nothing here
+ * Aggregate counts for a lightweight admin dashboard, nothing here
  * needs to be real-time-precise, so straightforward counts/groupBy
  * queries are fine rather than a dedicated analytics pipeline.
  */
@@ -325,7 +325,7 @@ async function getAnalytics(req, res, next) {
 
 /**
  * DELETE /api/admin/users/:id
- * Deletes a user outright — meant for genuinely abandoned/unused
+ * Deletes a user outright, meant for genuinely abandoned/unused
  * accounts, not as a substitute for suspension. If the account has any
  * listings, bookings, saved listings, or ratings attached, the delete is
  * blocked with a clear message rather than silently cascading and

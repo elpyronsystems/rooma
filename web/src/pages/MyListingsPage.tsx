@@ -123,6 +123,11 @@ export function MyListingsPage() {
                   <Link to={`/listings/${listing.id}/edit`} className="my-listing-row__edit">
                     Edit
                   </Link>
+                  {listing.type !== "sale" && (
+                    <Link to={`/listings/${listing.id}/calendar`} className="my-listing-row__edit">
+                      Calendar
+                    </Link>
+                  )}
                   {(listing.status === "active" || listing.status === "inactive") && (
                     <button
                       type="button"

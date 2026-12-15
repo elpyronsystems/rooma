@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { createBooking } from "../api/bookings";
 import { ApiError } from "../api/apiError";
-import type { Listing } from "../api/types";
+import type { Listing, CancellationPolicy } from "../api/types";
+import { getAvailability, type UnavailableRange } from "../api/calendar";
+import { POLICY_LABEL, POLICY_TEXT } from "./policy";
 import "./BookingPanel.css";
 
 interface BookingPanelProps {
@@ -36,6 +38,26 @@ export function BookingPanel({ listing }: BookingPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const [unavailable, setUnavailable] = useState<UnavailableRange[]>([]);
+  const [policy, setPolicy] = useState<CancellationPolicy | null>(listing.cancellationPolicy ?? null);
+
+  useEffect(() => {
+    if (!usesDates) return;
+    let gone = false;
+    getAvailability(listing.id)
+      .then((a) => { if (!gone) { setUnavailable(Array.isArray(a?.unavailable) ? a.unavailable : []); setPolicy(a?.cancellationPolicy ?? null); } })
+      .catch(() => {});
+    return () => { gone = true; };
+  }, [listing.id, usesDates]);
+
+  const day = (v: string) => v.slice(0, 10);
+  const clash = useMemo(() => {
+    if (!checkIn || !checkOut) return false;
+    // Stay covers nights checkIn .. checkOut-1; ranges are inclusive of both ends.
+    const lastNight = new Date(new Date(checkOut).getTime() - 86400000).toISOString().slice(0, 10);
+    return unavailable.some((r) => day(r.from) <= lastNight && day(r.to) >= checkIn);
+  }, [checkIn, checkOut, unavailable]);
+
   const selectedRoomType = listing.roomTypes?.find((rt) => rt.id === selectedRoomTypeId);
   const unitPrice = selectedRoomType ? parseFloat(selectedRoomType.pricePerNight) : parseFloat(listing.price);
 
@@ -61,6 +83,11 @@ export function BookingPanel({ listing }: BookingPanelProps) {
       return;
     }
 
+    if (clash) {
+      setError("Those dates aren't available. Please pick other dates.");
+      return;
+    }
+
     if (usesDates && listing.type === "hotel" && (!checkIn || !checkOut)) {
       setError("Select both check-in and check-out dates.");
       return;
@@ -77,10 +104,10 @@ export function BookingPanel({ listing }: BookingPanelProps) {
         currency: listing.currency,
       });
       setSuccessMessage(
-        `Booking request sent — status: ${booking.status}. The listing owner will confirm shortly.`
+        `Booking request sent, status: ${booking.status}. The listing owner will confirm shortly.`
       );
     } catch (err) {
-      // A 409 here is the backend's double-booking conflict check —
+      // A 409 here is the backend's double-booking conflict check -
       // its message is already specific and user-facing, so just show it.
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -99,7 +126,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
 
       {cannotBook ? (
         <p className="booking-panel__hint booking-panel__hint--notice">
-          Landlord, agent, and hotel manager accounts can't book listings — bookings are made by
+          Landlord, agent, and hotel manager accounts can't book listings, bookings are made by
           seekers. Log in with a seeker account to book.
         </p>
       ) : (
@@ -110,7 +137,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
           <select value={selectedRoomTypeId} onChange={(e) => setSelectedRoomTypeId(e.target.value)}>
             {listing.roomTypes!.map((rt) => (
               <option key={rt.id} value={rt.id}>
-                {rt.name} — {listing.currency} {parseFloat(rt.pricePerNight).toLocaleString()}/night
+                {rt.name}, {listing.currency} {parseFloat(rt.pricePerNight).toLocaleString()}/night
               </option>
             ))}
           </select>
@@ -136,6 +163,21 @@ export function BookingPanel({ listing }: BookingPanelProps) {
         </p>
       )}
 
+      {usesDates && unavailable.length > 0 && (
+        <div className="booking-panel__taken">
+          <p>Not available on these dates:</p>
+          <ul>
+            {unavailable.slice(0, 6).map((r, i) => (
+              <li key={i}>
+                {new Date(r.from).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                {day(r.from) !== day(r.to) && ` to ${new Date(r.to).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {clash && <div className="booking-panel__error">Those dates overlap a period that isn't available.</div>}
+
       <div className="booking-panel__total">
         <span>Total</span>
         <span>
@@ -150,7 +192,7 @@ export function BookingPanel({ listing }: BookingPanelProps) {
         className="booking-panel__submit"
         type="button"
         onClick={handleBook}
-        disabled={isSubmitting || !canSubmit || !!successMessage}
+        disabled={isSubmitting || !canSubmit || !!successMessage || clash}
       >
         {isSubmitting
           ? "Sending request…"
@@ -158,6 +200,12 @@ export function BookingPanel({ listing }: BookingPanelProps) {
           ? "Request Viewing"
           : "Book Now"}
       </button>
+
+      {usesDates && policy && (
+        <p className="booking-panel__hint">
+          <strong>{POLICY_LABEL[policy]} cancellation.</strong> {POLICY_TEXT[policy]}
+        </p>
+      )}
 
       {!user && <p className="booking-panel__hint">You'll be asked to log in before confirming.</p>}
         </>

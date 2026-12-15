@@ -7,6 +7,7 @@ import { BookingPanel } from "../components/BookingPanel";
 import { Badges } from "../components/Badges";
 import { ReportListing } from "../components/ReportListing";
 import { ReviewsSection } from "../components/ReviewsSection";
+import { SideActions } from "../components/SideActions";
 import { ContactCard } from "../components/ContactCard";
 import { useAuth } from "../context/AuthContext";
 import { getListing } from "../api/listings";
@@ -213,6 +214,7 @@ export function ListingDetailPage() {
 
         <div className="listing-detail-sidebar">
           <BookingPanel listing={listing} />
+          <SideActions listing={listing} />
           <ContactCard owner={listing.owner} />
         </div>
       </div>

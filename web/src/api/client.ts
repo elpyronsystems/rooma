@@ -3,7 +3,7 @@ import { ApiError } from "./apiError";
 // TODO: swap this for your deployed backend URL once Eliakim provisions
 // hosting (e.g. https://api.rooma.elpi.dev). Reads from an environment
 // variable so the same build can point at different backends without
-// code changes — set VITE_API_BASE_URL in a .env file for local overrides,
+// code changes, set VITE_API_BASE_URL in a .env file for local overrides,
 // or as a build-time environment variable in production.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000/api";
 
@@ -130,7 +130,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   let response = await doFetch();
 
   // A 401 on an authenticated request usually means the access token
-  // expired — try a silent refresh once and replay the request, rather
+  // expired, try a silent refresh once and replay the request, rather
   // than immediately forcing the user back to the login page.
   if (response.status === 401 && withAuth) {
     const refreshed = await refreshSession();

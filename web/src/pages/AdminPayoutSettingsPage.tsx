@@ -67,7 +67,7 @@ export function AdminPayoutSettingsPage() {
         currentPassword: confirmPassword,
       });
       setConfirmPassword("");
-      setSavedMessage("Saved — this is where Rooma's 5% commission will be sent.");
+      setSavedMessage("Saved, this is where Rooma's 5% commission will be sent.");
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {

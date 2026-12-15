@@ -17,7 +17,7 @@ function buildS3Key(listingId, detectedExt) {
 /**
  * POST /api/listings/:listingId/documents
  * Uploads one or more ownership/verification documents against a listing.
- * Only the listing owner or an admin may do this — and critically, these
+ * Only the listing owner or an admin may do this, and critically, these
  * documents are NEVER returned by the public listing search/detail
  * endpoints (see listings.controller.js). They're private, viewable only
  * by the owner (via GET below) or an admin doing verification.
@@ -97,7 +97,7 @@ async function uploadDocuments(req, res, next) {
 
 /**
  * GET /api/listings/:listingId/documents
- * Only the listing owner or an admin can see what's been uploaded —
+ * Only the listing owner or an admin can see what's been uploaded -
  * ownership documents are never public.
  */
 async function getListingDocuments(req, res, next) {

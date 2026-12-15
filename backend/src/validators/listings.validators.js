@@ -7,6 +7,7 @@ const createListingSchema = z.object({
   price: z.number().positive("price must be a positive number").max(1_000_000_000, "price is too large"),
   currency: z.string().length(3).optional(),
   priceNegotiable: z.boolean().optional(),
+  cancellationPolicy: z.enum(["flexible", "moderate", "strict"]).optional(),
   address: z.string().max(300).optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
@@ -34,7 +35,7 @@ const createListingSchema = z.object({
 });
 
 // Query params arrive as strings, so this schema coerces them to the
-// right type instead of assuming numbers — this fixes a real bug where
+// right type instead of assuming numbers, this fixes a real bug where
 // Number("garbage") silently became NaN and broke the Prisma filter.
 const searchListingsSchema = z.object({
   type: z.enum(["hostel", "hotel", "rental", "sale"]).optional(),
@@ -47,6 +48,12 @@ const searchListingsSchema = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   radiusKm: z.coerce.number().positive().max(200).optional(),
+  // Filters and sorting
+  amenities: z.string().max(500).optional(), // comma separated, hotel amenities
+  minRating: z.coerce.number().min(0).max(5).optional(),
+  bedrooms: z.coerce.number().int().min(0).max(50).optional(), // at least this many (rentals, sales)
+  furnished: z.enum(["true", "false"]).optional(),
+  sort: z.enum(["newest", "price_asc", "price_desc", "rating"]).optional(),
 }).refine((q) => (q.lat === undefined) === (q.lng === undefined), {
   message: "lat and lng must be given together",
   path: ["lat"],
@@ -58,6 +65,7 @@ const updateListingSchema = z.object({
   price: z.number().positive("price must be a positive number").max(1_000_000_000, "price is too large").optional(),
   currency: z.string().length(3).optional(),
   priceNegotiable: z.boolean().optional(),
+  cancellationPolicy: z.enum(["flexible", "moderate", "strict"]).optional(),
   address: z.string().max(300).optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),

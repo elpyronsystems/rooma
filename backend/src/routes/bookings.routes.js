@@ -20,7 +20,7 @@ uuidParams(router);
 
 router.get("/my", requireAuth, getMyBookings);
 router.get("/owner", requireAuth, getOwnerBookings);
-// Only seekers (and admins, for support purposes) can request a booking —
+// Only seekers (and admins, for support purposes) can request a booking -
 // landlords/agents/hotel managers are on the confirming side of a booking,
 // not the requesting side.
 router.post("/", bookingLimiter, requireAuth, requireRole("seeker", "admin"), validate(createBookingSchema), createBooking);

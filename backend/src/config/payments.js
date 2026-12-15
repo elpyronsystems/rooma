@@ -6,7 +6,7 @@ const PLATFORM_FEE_PERCENT = 5;
 /**
  * Computes and rounds the platform's cut and the owner's net amount for
  * a given payment total. Returned as plain numbers (not Decimal
- * instances) — the caller passes these straight into a Prisma create,
+ * instances), the caller passes these straight into a Prisma create,
  * which handles the Decimal conversion itself.
  */
 function computeFees(amount) {

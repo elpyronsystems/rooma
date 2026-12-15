@@ -1,5 +1,5 @@
 // There's no universal, self-service API across Ghanaian banks the way
-// there is for mobile money — each bank has its own separate corporate
+// there is for mobile money, each bank has its own separate corporate
 // API (if any), typically requiring a direct relationship with that
 // specific bank. Rather than blocking bank transfer entirely, this
 // adapter takes the honest, common approach for marketplaces at this
@@ -8,11 +8,11 @@
 // (see payments.controller.js's confirmManualPayment).
 //
 // "isConfigured" here just means "the platform's own payout bank
-// details have been filled in" — there's no external service to
+// details have been filled in", there's no external service to
 // authenticate against.
 
 function isConfigured() {
-  return true; // always available — no external credentials needed
+  return true; // always available, no external credentials needed
 }
 
 function isDisbursementConfigured() {
@@ -20,7 +20,7 @@ function isDisbursementConfigured() {
 }
 
 /**
- * Doesn't call any external API — just confirms the request is valid
+ * Doesn't call any external API, just confirms the request is valid
  * and hands back a reference. The actual "instructions" (whose bank
  * account gets what) are assembled in payments.controller.js, since
  * they depend on the platform's and the owner's payout settings, not
@@ -32,7 +32,7 @@ async function initiatePayment({ reference }) {
 
 /**
  * A bank transfer's real status is whatever an admin has manually set
- * it to (see confirmManualPayment) — this adapter has no external
+ * it to (see confirmManualPayment), this adapter has no external
  * source of truth to check against.
  */
 async function verifyPayment() {

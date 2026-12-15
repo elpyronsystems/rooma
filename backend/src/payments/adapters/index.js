@@ -29,7 +29,7 @@ function unknownProviderError(provider) {
 
 /**
  * Returns the adapter for a given user-facing provider choice. Throws a
- * typed error — PROVIDER_NOT_IMPLEMENTED or PROVIDER_UNKNOWN — the
+ * typed error, PROVIDER_NOT_IMPLEMENTED or PROVIDER_UNKNOWN, the
  * caller turns into a clean 4xx response rather than a raw 500.
  */
 function getAdapter(provider) {
@@ -37,7 +37,7 @@ function getAdapter(provider) {
     return ADAPTERS[provider];
   }
   if (provider === "stripe" || provider === "paypal") {
-    // Stripe genuinely can't be used by a Ghana-registered business —
+    // Stripe genuinely can't be used by a Ghana-registered business -
     // see the deployment notes. PayPal only supports a narrow set of
     // currencies (not GHS), so it isn't part of the core flow either.
     throw notImplementedError(provider);

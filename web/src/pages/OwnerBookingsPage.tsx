@@ -136,7 +136,7 @@ export function OwnerBookingsPage() {
                     {b.roomType && <p className="booking-row__roomtype">{b.roomType.name}</p>}
                     {(b.checkIn || b.checkOut) && (
                       <p className="booking-row__dates">
-                        {formatDate(b.checkIn) ?? "—"} → {formatDate(b.checkOut) ?? "—"}
+                        {formatDate(b.checkIn) ?? "-"} → {formatDate(b.checkOut) ?? "-"}
                       </p>
                     )}
                   </div>

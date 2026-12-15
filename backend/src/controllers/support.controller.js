@@ -2,7 +2,7 @@ const prisma = require("../config/prisma");
 
 /**
  * POST /api/support
- * Public — no auth required, since the support page needs to work for
+ * Public, no auth required, since the support page needs to work for
  * visitors who don't have an account yet. Saves the message so it's
  * reviewable by the team; outbound email notification isn't wired up
  * yet (needs an email service like SES/SendGrid).

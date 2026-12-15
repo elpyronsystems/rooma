@@ -72,7 +72,7 @@ export function OwnerPayoutSettingsPage() {
         currentPassword: confirmPassword,
       });
       setConfirmPassword("");
-      setSavedMessage("Saved — this is where your 95% share of confirmed payments will be sent.");
+      setSavedMessage("Saved, this is where your 95% share of confirmed payments will be sent.");
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -107,7 +107,7 @@ export function OwnerPayoutSettingsPage() {
           <form className="auth-form contact-us-form" onSubmit={handleSubmit}>
             <h1>Payout Settings</h1>
             <p className="auth-form__intro">
-              When a seeker pays for a confirmed booking, Rooma keeps a 5% platform fee — the rest
+              When a seeker pays for a confirmed booking, Rooma keeps a 5% platform fee, the rest
               (95%) comes here. Choose how you'd like to receive it.
             </p>
 

@@ -9,10 +9,10 @@ const { createListingSchema, searchListingsSchema, updateListingSchema } = requi
 const router = express.Router();
 uuidParams(router);
 
-// Public — browsing/search does not require login
+// Public, browsing/search does not require login
 router.get("/", validate(searchListingsSchema, "query"), searchListings);
 
-// Must come before "/:id" — otherwise Express would treat "mine" as an id.
+// Must come before "/:id", otherwise Express would treat "mine" as an id.
 router.get(
   "/mine",
   requireAuth,
@@ -22,7 +22,7 @@ router.get(
 
 router.get("/:id", optionalAuth, getListing);
 
-// Protected — only providers can create listings
+// Protected, only providers can create listings
 router.post(
   "/",
   listingWriteLimiter,

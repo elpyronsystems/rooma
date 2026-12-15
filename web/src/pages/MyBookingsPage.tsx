@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { getMyBookings, cancelBooking } from "../api/bookings";
 import { ApiError } from "../api/apiError";
 import type { Booking } from "../api/types";
+import { POLICY_LABEL, POLICY_TEXT } from "../components/policy";
 import "./CategoryListingsPage.css";
 import "./BookingsPage.css";
 
@@ -46,13 +47,16 @@ export function MyBookingsPage() {
   }, [user]);
 
   async function handleCancel(bookingId: string) {
-    if (!window.confirm("Cancel this booking? This can't be undone.")) return;
+    const target = bookings.find((b) => b.id === bookingId);
+    const pol = target?.listing?.cancellationPolicy;
+    const note = target?.status === "confirmed" && pol ? `\n\nThis listing has a ${POLICY_LABEL[pol].toLowerCase()} policy: ${POLICY_TEXT[pol]}` : "";
+    if (!window.confirm(`Cancel this booking? This can't be undone.${note}`)) return;
 
     setCancelError(null);
     setCancellingId(bookingId);
     try {
       const updated = await cancelBooking(bookingId);
-      setBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status: updated.status } : b)));
+      setBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status: updated.status, refundAmount: updated.refundAmount, refundStatus: updated.refundStatus } : b)));
     } catch (err) {
       setCancelError(err instanceof ApiError ? err.message : "Couldn't cancel this booking.");
     } finally {
@@ -109,9 +113,16 @@ export function MyBookingsPage() {
                   </Link>
                   <p className="booking-row__location">{b.listing?.address || "Location not specified"}</p>
                   {b.roomType && <p className="booking-row__roomtype">{b.roomType.name}</p>}
+                  {b.status === "cancelled" && b.refundStatus && b.refundStatus !== "none" && (
+                    <p className="booking-row__dates">
+                      Refund of {b.currency} {parseFloat(b.refundAmount ?? "0").toLocaleString()}{" "}
+                      {b.refundStatus === "pending" ? "is being processed. We'll message you once it's sent." : "has been sent."}
+                    </p>
+                  )}
+                  {b.status === "cancelled" && b.refundStatus === "none" && <p className="booking-row__dates">No refund was due under the cancellation policy.</p>}
                   {(b.checkIn || b.checkOut) && (
                     <p className="booking-row__dates">
-                      {formatDate(b.checkIn) ?? "—"} → {formatDate(b.checkOut) ?? "—"}
+                      {formatDate(b.checkIn) ?? "-"} → {formatDate(b.checkOut) ?? "-"}
                     </p>
                   )}
                 </div>

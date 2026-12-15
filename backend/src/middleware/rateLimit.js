@@ -37,10 +37,14 @@ const paymentLimiter = limiter(15 * MIN, 20, "Too many payment attempts. Please 
 const listingWriteLimiter = limiter(HOUR, 60, "Too many listing changes. Please try again later.");
 const testimonialLimiter = limiter(HOUR, 10, "Too many testimonial requests. Please try again later.");
 const reportLimiter = limiter(HOUR, 10, "Too many reports sent. Please try again later.");
+const messageLimiter = limiter(15 * MIN, 40, "You are sending messages too quickly. Please wait a moment.");
+const viewingLimiter = limiter(HOUR, 10, "Too many viewing requests. Please try again later.");
 const bookingLimiter = limiter(HOUR, 30, "Too many booking requests. Please try again later.");
 
 module.exports = {
   apiLimiter,
+  messageLimiter,
+  viewingLimiter,
   reportLimiter,
   loginLimiter,
   adminGateLimiter,

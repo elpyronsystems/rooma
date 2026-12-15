@@ -112,6 +112,12 @@ export function Navbar() {
                   <button type="button" onClick={() => goTo("/bookings")}>
                     My Bookings
                   </button>
+                  <button type="button" onClick={() => goTo("/messages")}>
+                    Messages
+                  </button>
+                  <button type="button" onClick={() => goTo("/viewings")}>
+                    Viewings
+                  </button>
 
                   {OWNER_ROLES.includes(user.role) ? (
                     <>
@@ -130,6 +136,14 @@ export function Navbar() {
                       <button type="button" onClick={() => goTo("/listings/new")}>
                         Create Listing
                       </button>
+                      <button type="button" onClick={() => goTo("/owner/dashboard")}>
+                        Dashboard
+                      </button>
+                      {user.role === "institution" && (
+                        <button type="button" onClick={() => goTo("/owner/bulk-upload")}>
+                          Bulk Upload
+                        </button>
+                      )}
                       <button type="button" onClick={() => goTo("/owner/contact")}>
                         Contact Us
                       </button>

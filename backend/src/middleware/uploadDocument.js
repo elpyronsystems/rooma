@@ -3,7 +3,7 @@ const { ALLOWED_DOCUMENT_TYPES, MAX_FILE_SIZE_BYTES } = require("../utils/mediaT
 
 const storage = multer.memoryStorage();
 
-// Same "declared type is just a first filter" logic as photo uploads —
+// Same "declared type is just a first filter" logic as photo uploads -
 // the real check on actual file bytes happens in documents.controller.js.
 function fileFilter(req, file, cb) {
   if (!ALLOWED_DOCUMENT_TYPES.includes(file.mimetype)) {
