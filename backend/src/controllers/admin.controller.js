@@ -31,7 +31,7 @@ async function getUsers(req, res, next) {
   }
 }
 
-const VALID_ROLES = ["seeker", "landlord", "agent", "hotel_manager", "admin"];
+const VALID_ROLES = ["seeker", "landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 /**
  * PATCH /api/admin/users/:id
@@ -59,7 +59,7 @@ async function updateUser(req, res, next) {
 
     // An admin who promotes someone to a provider role has vetted them, so
     // that counts as approval. An explicit approve/revoke always wins.
-    const PROVIDER_ROLES = ["landlord", "agent", "hotel_manager"];
+    const PROVIDER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate"];
     let approvalChange;
     if (providerApproved !== undefined) approvalChange = providerApproved;
     else if (role !== undefined && PROVIDER_ROLES.includes(role) && !target.providerApprovedAt) approvalChange = true;

@@ -10,7 +10,7 @@ interface BookingPanelProps {
   listing: Listing;
 }
 
-const NON_BOOKING_ROLES = ["landlord", "agent", "hotel_manager"];
+const NON_BOOKING_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate"];
 
 function nightsBetween(checkIn: string, checkOut: string): number {
   const inDate = new Date(checkIn);

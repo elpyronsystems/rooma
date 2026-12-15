@@ -17,7 +17,7 @@ const NAV_LINKS = [
   { label: "About Us", to: "/about" },
 ];
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 export function Navbar() {
   const { user, logout } = useAuth();

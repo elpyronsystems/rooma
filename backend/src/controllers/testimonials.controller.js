@@ -9,6 +9,8 @@ const ROLE_LABELS = {
   landlord: "Landlord",
   agent: "Agent",
   hotel_manager: "Hotel manager",
+  institution: "Institution",
+  real_estate: "Real estate",
   admin: "Rooma team",
 };
 

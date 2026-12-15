@@ -13,7 +13,7 @@ function formatDate(dateStr?: string): string | null {
   return new Date(dateStr).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 export function OwnerPaymentsPage() {
   const { user } = useAuth();

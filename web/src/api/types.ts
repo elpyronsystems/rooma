@@ -1,4 +1,4 @@
-export type UserRole = "seeker" | "landlord" | "agent" | "hotel_manager" | "admin";
+export type UserRole = "seeker" | "landlord" | "agent" | "hotel_manager" | "institution" | "real_estate" | "admin";
 
 export interface User {
   id: string;

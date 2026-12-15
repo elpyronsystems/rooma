@@ -14,7 +14,7 @@ const PLACEHOLDER_GRADIENTS = [
   "linear-gradient(135deg, #292524, #57534e)",
 ];
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 export function SavedListingsPage() {
   const { user } = useAuth();

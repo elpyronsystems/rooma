@@ -8,7 +8,7 @@ import { ApiError } from "../api/apiError";
 import "../pages/AuthForms.css";
 import "./ContactUsPage.css";
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 export function OwnerPayoutSettingsPage() {
   const { user } = useAuth();

@@ -33,6 +33,7 @@ import { AdminSupportPage } from "./pages/AdminSupportPage";
 import { AdminAccessPage } from "./pages/AdminAccessPage";
 import { AdminDocumentsPage } from "./pages/AdminDocumentsPage";
 import { AdminTestimonialsPage } from "./pages/AdminTestimonialsPage";
+import { AdminRoute } from "./components/AdminRoute";
 import { TestimonialPopup } from "./components/TestimonialPopup";
 import { AdminAnalyticsPage } from "./pages/AdminAnalyticsPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -69,18 +70,18 @@ export function App() {
           <Route path="/payments" element={<PaymentsPage />} />
           <Route path="/owner/payments" element={<OwnerPaymentsPage />} />
           <Route path="/owner/payout-settings" element={<OwnerPayoutSettingsPage />} />
-          <Route path="/admin/payout-settings" element={<AdminPayoutSettingsPage />} />
+          <Route path="/admin/payout-settings" element={<AdminRoute><AdminPayoutSettingsPage /></AdminRoute>} />
           <Route path="/owner/contact" element={<ContactUsPage />} />
           <Route path="/support" element={<SupportPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
-          <Route path="/admin/users" element={<AdminUsersPage />} />
-          <Route path="/admin/listings" element={<AdminListingsPage />} />
-          <Route path="/admin/support" element={<AdminSupportPage />} />
-          <Route path="/admin" element={<AdminUsersPage />} />
+          <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
+          <Route path="/admin/listings" element={<AdminRoute><AdminListingsPage /></AdminRoute>} />
+          <Route path="/admin/support" element={<AdminRoute><AdminSupportPage /></AdminRoute>} />
+          <Route path="/admin" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
           <Route path="/admin-access" element={<AdminAccessPage />} />
-          <Route path="/admin/documents" element={<AdminDocumentsPage />} />
-          <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
-          <Route path="/admin/testimonials" element={<AdminTestimonialsPage />} />
+          <Route path="/admin/documents" element={<AdminRoute><AdminDocumentsPage /></AdminRoute>} />
+          <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
+          <Route path="/admin/testimonials" element={<AdminRoute><AdminTestimonialsPage /></AdminRoute>} />
         </Routes>
         <LocationPrompt />
         <TestimonialPopup />

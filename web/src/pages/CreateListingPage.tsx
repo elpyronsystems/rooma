@@ -14,7 +14,7 @@ import "./CreateListingPage.css";
 // The map code is only downloaded when this form is opened.
 const LocationPicker = lazy(() => import("../components/LocationPicker").then((m) => ({ default: m.LocationPicker })));
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 type ListingType = "hostel" | "hotel" | "rental" | "sale";
 type Step = "form" | "media" | "documents" | "done";

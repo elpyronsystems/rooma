@@ -18,6 +18,8 @@ const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: "landlord", label: "Landlord" },
   { value: "agent", label: "Agent" },
   { value: "hotel_manager", label: "Hotel Manager" },
+  { value: "institution", label: "Institution (school or university listing hostels for students)" },
+  { value: "real_estate", label: "Real Estate Company (selling or letting property)" },
 ];
 
 export function SignupPage() {

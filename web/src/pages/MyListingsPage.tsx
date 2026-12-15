@@ -8,7 +8,7 @@ import type { Listing } from "../api/types";
 import "./CategoryListingsPage.css";
 import "./MyListingsPage.css";
 
-const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
+const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "institution", "real_estate", "admin"];
 
 export function MyListingsPage() {
   const { user } = useAuth();

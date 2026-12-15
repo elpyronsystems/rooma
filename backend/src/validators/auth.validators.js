@@ -25,7 +25,7 @@ const signupSchema = z.object({
   phoneNumber: z.string().regex(phoneRegex, "phoneNumber must be a valid 10-digit Ghana number (e.g. 0244000000)"),
   email: requiredEmail,
   password: passwordSchema,
-  role: z.enum(["seeker", "landlord", "agent", "hotel_manager"]).optional(),
+  role: z.enum(["seeker", "landlord", "agent", "hotel_manager", "institution", "real_estate"]).optional(),
 });
 
 // Separate from the regular signup schema on purpose: role is never a
