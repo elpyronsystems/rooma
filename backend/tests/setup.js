@@ -6,6 +6,7 @@ process.env.PWNED_PASSWORD_CHECK = "off";
 jest.mock("../src/config/prisma", () => ({
   user: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
   listing: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+  webauthnCredential: { count: jest.fn().mockResolvedValue(0), findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
   roomType: { findUnique: jest.fn() },
   booking: {
     create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn(),
@@ -33,6 +34,7 @@ jest.mock("../src/config/prisma", () => ({
   },
   auditLog: { create: jest.fn().mockResolvedValue({}) },
   rating: { upsert: jest.fn(), aggregate: jest.fn(), findMany: jest.fn() },
+  testimonial: { create: jest.fn(), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), update: jest.fn() },
   savedListing: { upsert: jest.fn(), findUnique: jest.fn(), delete: jest.fn(), findMany: jest.fn() },
   $transaction: jest.fn(),
 }));

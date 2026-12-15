@@ -75,7 +75,23 @@ const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+const passwordOnlySchema = z.object({ password: z.string().max(200).optional() });
+const mfaTokenSchema = z.object({ mfaToken: z.string().min(1).max(2000) });
+const mfaCodeSchema = z.object({ mfaToken: z.string().min(1).max(2000), code: z.string().trim().min(6).max(20) });
+const mfaPasskeyLoginSchema = z.object({
+  mfaToken: z.string().min(1).max(2000),
+  challengeToken: z.string().min(1).max(2000),
+  response: z.object({ id: z.string().min(1).max(1024) }).passthrough(),
+});
+const passkeyRegisterSchema = z.object({
+  challengeToken: z.string().min(1).max(2000),
+  response: z.object({ id: z.string().min(1).max(1024) }).passthrough(),
+  deviceName: z.string().trim().max(60).optional(),
+});
+const totpEnableSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your app") });
+
 module.exports = {
+  passwordOnlySchema, mfaTokenSchema, mfaCodeSchema, mfaPasskeyLoginSchema, passkeyRegisterSchema, totpEnableSchema,
   passwordSchema,
   signupSchema,
   adminSignupSchema,

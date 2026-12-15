@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import type { Listing } from "../api/types";
+import { formatDistance } from "../utils/userLocation";
 import "./ListingCard.css";
 
 interface ListingCardProps {
@@ -89,7 +90,10 @@ export function ListingCard({ listing, gradient }: ListingCardProps) {
           )}
         </div>
 
-        <p className="listing-card__location">{listing.address || "Location not specified"}</p>
+        <p className="listing-card__location">
+          {listing.address || "Location not specified"}
+          {listing.distanceKm !== undefined && <strong className="listing-card__distance"> · {formatDistance(listing.distanceKm)}</strong>}
+        </p>
         {detail && <p className="listing-card__detail">{detail}</p>}
 
         <div className="listing-card__footer">

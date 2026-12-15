@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -8,6 +8,9 @@ import type { Listing } from "../api/types";
 import { PhotoManager } from "../components/PhotoManager";
 import "../pages/AuthForms.css";
 import "./CreateListingPage.css";
+
+// The map code is only downloaded when this form is opened.
+const LocationPicker = lazy(() => import("../components/LocationPicker").then((m) => ({ default: m.LocationPicker })));
 
 const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
 
@@ -26,6 +29,7 @@ export function EditListingPage() {
   const [currency, setCurrency] = useState("GHS");
   const [priceNegotiable, setPriceNegotiable] = useState(false);
   const [address, setAddress] = useState("");
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
 
   const [roomType, setRoomType] = useState("");
   const [capacity, setCapacity] = useState("");
@@ -57,6 +61,9 @@ export function EditListingPage() {
         setCurrency(data.currency);
         setPriceNegotiable(data.priceNegotiable);
         setAddress(data.address ?? "");
+        if (typeof data.latitude === "number" && typeof data.longitude === "number") {
+          setPin({ lat: data.latitude, lng: data.longitude });
+        }
 
         if (data.hostelDetails) {
           setRoomType(data.hostelDetails.roomType ?? "");
@@ -203,6 +210,8 @@ export function EditListingPage() {
         currency,
         priceNegotiable,
         address: address.trim() || undefined,
+        latitude: pin ? pin.lat : null,
+        longitude: pin ? pin.lng : null,
         ...buildDetails(),
       });
       setSavedMessage("Saved.");
@@ -273,6 +282,13 @@ export function EditListingPage() {
           <div className="field">
             <label>Address</label>
             <input value={address} onChange={(e) => setAddress(e.target.value)} />
+          </div>
+
+          <div className="field">
+            <label>Pin the exact spot (so guests get directions)</label>
+            <Suspense fallback={<p>Loading map…</p>}>
+                <LocationPicker value={pin} onChange={setPin} />
+              </Suspense>
           </div>
 
           {listing.type === "hostel" && (

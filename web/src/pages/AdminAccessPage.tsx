@@ -4,6 +4,8 @@ import { AuthLayout } from "../components/AuthLayout";
 import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { adminGate, adminSignup } from "../api/auth";
+import { MfaStep } from "../components/MfaStep";
+import { isMfaChallenge, type MfaChallenge } from "../api/mfa";
 import { ApiError } from "../api/apiError";
 import { passwordProblem } from "../utils/passwordRules";
 import "./AuthForms.css";
@@ -30,6 +32,7 @@ export function AdminAccessPage() {
   const [email, setEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
 
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -63,6 +66,11 @@ export function AdminAccessPage() {
     setIsLoading(true);
     try {
       const loggedInUser = await login(identifier.trim(), password, gateToken ?? undefined);
+      if (isMfaChallenge(loggedInUser)) {
+        // Code and password accepted: fingerprint / face ID is the last step.
+        setChallenge(loggedInUser);
+        return;
+      }
       if (loggedInUser.role !== "admin") {
         setFormError("This account doesn't have admin access.");
         return;
@@ -105,6 +113,25 @@ export function AdminAccessPage() {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (challenge) {
+    return (
+      <AuthLayout>
+        <div className="auth-form">
+          <MfaStep
+            challenge={challenge}
+            onDone={() => navigate("/admin", { replace: true })}
+            onExpired={() => {
+              setChallenge(null);
+              setGateToken(null);
+              setPassword("");
+              setFormError("Your sign-in timed out. Enter the access code again.");
+            }}
+          />
+        </div>
+      </AuthLayout>
+    );
   }
 
   if (!gateToken) {

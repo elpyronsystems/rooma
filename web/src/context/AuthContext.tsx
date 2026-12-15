@@ -1,10 +1,15 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import type { User } from "../api/types";
 import * as authApi from "../api/auth";
+import * as mfaApi from "../api/mfa";
+import { isMfaChallenge, type MfaChallenge } from "../api/mfa";
 
 interface AuthContextValue {
   user: User | null;
-  login: (identifier: string, password: string, gateToken?: string) => Promise<User>;
+  /** Returns the user, or an MfaChallenge when a second step is still needed. */
+  login: (identifier: string, password: string, gateToken?: string) => Promise<User | MfaChallenge>;
+  finishMfaWithCode: (mfaToken: string, code: string) => Promise<User>;
+  finishMfaWithPasskey: (mfaToken: string, challengeToken: string, response: unknown) => Promise<User>;
   loginWithOAuth: (provider: "google" | "microsoft", idToken: string) => Promise<User>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
@@ -40,9 +45,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (identifier: string, password: string, gateToken?: string) => {
-    const loggedInUser = await authApi.login(identifier, password, gateToken);
-    setUser(loggedInUser);
-    return loggedInUser;
+    const result = await authApi.login(identifier, password, gateToken);
+    if (isMfaChallenge(result)) return result;
+    setUser(result);
+    return result;
+  }, []);
+
+  const finishMfaWithCode = useCallback(async (mfaToken: string, code: string) => {
+    const u = await mfaApi.loginWithCode(mfaToken, code);
+    setUser(u);
+    return u;
+  }, []);
+
+  const finishMfaWithPasskey = useCallback(async (mfaToken: string, challengeToken: string, response: unknown) => {
+    const u = await mfaApi.loginWithPasskey(mfaToken, challengeToken, response);
+    setUser(u);
+    return u;
   }, []);
 
   const loginWithOAuth = useCallback(async (provider: "google" | "microsoft", idToken: string) => {
@@ -94,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, loginWithOAuth, logout, logoutEverywhere }}>
+    <AuthContext.Provider value={{ user, login, finishMfaWithCode, finishMfaWithPasskey, loginWithOAuth, logout, logoutEverywhere }}>
       {children}
     </AuthContext.Provider>
   );

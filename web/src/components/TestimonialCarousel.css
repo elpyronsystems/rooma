@@ -95,3 +95,6 @@
     animation: none;
   }
 }
+
+.testimonial-card__stars { color: var(--color-star); letter-spacing: 0.1em; margin-bottom: 0.6rem; }
+.testimonial-card__stars span { opacity: 0.3; }

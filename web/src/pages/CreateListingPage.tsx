@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -10,6 +10,9 @@ import type { CreateListingParams } from "../api/listings";
 import { StepIndicator } from "../components/StepIndicator";
 import "../pages/AuthForms.css";
 import "./CreateListingPage.css";
+
+// The map code is only downloaded when this form is opened.
+const LocationPicker = lazy(() => import("../components/LocationPicker").then((m) => ({ default: m.LocationPicker })));
 
 const OWNER_ROLES = ["landlord", "agent", "hotel_manager", "admin"];
 
@@ -50,6 +53,7 @@ export function CreateListingPage() {
   const [currency, setCurrency] = useState("GHS");
   const [priceNegotiable, setPriceNegotiable] = useState(false);
   const [address, setAddress] = useState("");
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
 
   // Type-specific fields
   const [roomType, setRoomType] = useState("");
@@ -178,6 +182,7 @@ export function CreateListingPage() {
         currency,
         priceNegotiable,
         address: address.trim() || undefined,
+        ...(pin ? { latitude: pin.lat, longitude: pin.lng } : {}),
         ...buildDetails(),
       });
       setCreatedListingId(listing.id);
@@ -350,6 +355,13 @@ export function CreateListingPage() {
             <div className="field">
               <label>Address</label>
               <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="e.g. East Legon, Accra" />
+            </div>
+
+            <div className="field">
+              <label>Pin the exact spot (so guests get directions)</label>
+              <Suspense fallback={<p>Loading map…</p>}>
+                <LocationPicker value={pin} onChange={setPin} />
+              </Suspense>
             </div>
 
             {type === "hostel" && (

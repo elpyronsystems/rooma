@@ -79,6 +79,10 @@ export interface Listing {
   priceNegotiable: boolean;
   status: string;
   address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  /** Only present on "near me" results. */
+  distanceKm?: number;
   averageRating: string;
   ratingCount: number;
   createdAt?: string;

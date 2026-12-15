@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { StarRating } from "../components/StarRating";
@@ -11,6 +11,9 @@ import { getListing } from "../api/listings";
 import { saveListing, unsaveListing } from "../api/savedListings";
 import type { Listing } from "../api/types";
 import "./ListingDetailPage.css";
+
+// The map library is only downloaded when someone opens a listing.
+const ListingMap = lazy(() => import("../components/ListingMap").then((m) => ({ default: m.ListingMap })));
 
 function detailRows(listing: Listing): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
@@ -188,6 +191,18 @@ export function ListingDetailPage() {
               </div>
             </div>
           )}
+
+          <Suspense fallback={<p className="listing-detail-location">Loading map…</p>}>
+            <ListingMap
+              title={listing.title}
+              address={listing.address}
+              destination={
+                typeof listing.latitude === "number" && typeof listing.longitude === "number"
+                  ? { lat: listing.latitude, lng: listing.longitude }
+                  : null
+              }
+            />
+          </Suspense>
 
           <ReviewsSection listingId={listing.id} />
         </div>

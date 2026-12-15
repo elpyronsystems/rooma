@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 3rem;
+  padding: 1rem clamp(1rem, 3vw, 3rem);
   border-bottom: 1px solid var(--color-line);
   background-color: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(10px);
@@ -27,7 +27,7 @@
 .navbar__links {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: clamp(0.9rem, 1.5vw, 1.75rem);
 }
 
 .navbar__link {
@@ -222,7 +222,7 @@
   display: none;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1260px) {
   .navbar__links {
     display: none;
   }

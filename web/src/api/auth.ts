@@ -1,5 +1,6 @@
 import { apiClient, setAccessToken, refreshSession, serverLogout, type SessionPayload } from "./client";
 import type { User, UserRole } from "./types";
+import { isMfaChallenge, type MfaChallenge } from "./mfa";
 
 interface SignupResponse {
   message: string;
@@ -51,10 +52,12 @@ export async function adminGate(accessCode: string): Promise<string> {
   return response.gateToken;
 }
 
-export async function login(identifier: string, password: string, gateToken?: string): Promise<User> {
+export async function login(identifier: string, password: string, gateToken?: string): Promise<User | MfaChallenge> {
   const response = gateToken
-    ? await apiClient.post<SessionPayload<User>>("/auth/admin-login", { identifier, password, gateToken }, false)
-    : await apiClient.post<SessionPayload<User>>("/auth/login", { identifier, password }, false);
+    ? await apiClient.post<SessionPayload<User> | MfaChallenge>("/auth/admin-login", { identifier, password, gateToken }, false)
+    : await apiClient.post<SessionPayload<User> | MfaChallenge>("/auth/login", { identifier, password }, false);
+  // A second step is still needed: no session exists yet.
+  if (isMfaChallenge(response)) return response;
   setAccessToken(response.accessToken);
   return response.user;
 }

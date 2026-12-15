@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { PasswordField } from "../components/PasswordField";
+import { TwoStepSection } from "../components/TwoStepSection";
 import { useAuth } from "../context/AuthContext";
 import * as authApi from "../api/auth";
 import type { ActiveSession } from "../api/auth";
@@ -161,6 +162,8 @@ export function AccountSecurityPage() {
             </p>
           )}
         </section>
+
+        <TwoStepSection hasPassword={hasPassword} />
 
         <section className="security-card">
           <h2>Signed-in devices</h2>

@@ -1,0 +1,18 @@
+.two-step .field { margin: 0.5rem 0 1rem; }
+.two-step__h { font-family: var(--font-display); font-size: 1rem; margin: 1.4rem 0 0.5rem; color: var(--color-ink); }
+.two-step__note { margin: 0.4rem 0 0.8rem; color: var(--color-ink-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.two-step__note code { background: var(--color-bg-tint); padding: 0.1rem 0.35rem; border-radius: 6px; }
+.two-step__list { list-style: none; margin: 0 0 0.8rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.two-step__list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--color-line); border-radius: 10px; }
+.two-step__list small { display: block; color: var(--color-ink-muted); font-size: 0.8rem; }
+.two-step__row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.two-step__on { color: #166534; font-weight: 600; }
+.two-step__btn { background: var(--color-primary); color: #fff; border: 1px solid var(--color-primary); border-radius: 10px; padding: 0.6rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.two-step__btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.two-step__btn--quiet { background: transparent; color: var(--color-primary); }
+.two-step__btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.two-step__setup { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+.two-step__setup img { border: 1px solid var(--color-line); border-radius: 10px; background: #fff; max-width: 100%; height: auto; }
+.two-step__codes { margin-top: 1.2rem; padding: 1rem; border-radius: 12px; border: 1px solid var(--color-primary); background: var(--color-bg-tint); }
+.two-step__codes ul { list-style: none; padding: 0; margin: 0.75rem 0 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; }
+.two-step__codes code { font-size: 1rem; letter-spacing: 0.04em; }

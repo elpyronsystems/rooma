@@ -7,6 +7,10 @@ export interface SearchListingsParams {
   maxPrice?: number;
   universityId?: string;
   search?: string;
+  /** Both together: results come back nearest first with distanceKm. */
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
 }
 
 export async function searchListings(params: SearchListingsParams = {}): Promise<Listing[]> {
@@ -16,6 +20,11 @@ export async function searchListings(params: SearchListingsParams = {}): Promise
   if (params.maxPrice !== undefined) query.set("maxPrice", String(params.maxPrice));
   if (params.universityId) query.set("universityId", params.universityId);
   if (params.search) query.set("search", params.search);
+  if (params.lat !== undefined && params.lng !== undefined) {
+    query.set("lat", params.lat.toFixed(5));
+    query.set("lng", params.lng.toFixed(5));
+    if (params.radiusKm) query.set("radiusKm", String(params.radiusKm));
+  }
 
   const queryString = query.toString();
   return apiClient.get<Listing[]>(`/listings${queryString ? `?${queryString}` : ""}`, false);
@@ -56,6 +65,8 @@ export interface UpdateListingParams {
   currency?: string;
   priceNegotiable?: boolean;
   address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   status?: "draft" | "pending_review" | "active" | "inactive" | "archived";
   hostelDetails?: { roomType?: string; capacity?: number; distanceToCampusKm?: number };
   hotelDetails?: { starRating?: number; amenities?: string[] };

@@ -7,6 +7,8 @@ import { HomePage } from "./pages/HomePage";
 import { HotelsPage } from "./pages/HotelsPage";
 import { PropertiesPage } from "./pages/PropertiesPage";
 import { HostelsListingPage } from "./pages/HostelsListingPage";
+import { NearMePage } from "./pages/NearMePage";
+import { LocationPrompt } from "./components/LocationPrompt";
 import { ExplorePage } from "./pages/ExplorePage";
 import { InstitutionsPage } from "./pages/InstitutionsPage";
 import { CSuitePage } from "./pages/CSuitePage";
@@ -30,6 +32,8 @@ import { AdminListingsPage } from "./pages/AdminListingsPage";
 import { AdminSupportPage } from "./pages/AdminSupportPage";
 import { AdminAccessPage } from "./pages/AdminAccessPage";
 import { AdminDocumentsPage } from "./pages/AdminDocumentsPage";
+import { AdminTestimonialsPage } from "./pages/AdminTestimonialsPage";
+import { TestimonialPopup } from "./components/TestimonialPopup";
 import { AdminAnalyticsPage } from "./pages/AdminAnalyticsPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
@@ -51,6 +55,7 @@ export function App() {
           <Route path="/properties" element={<PropertiesPage />} />
           <Route path="/hostels" element={<HostelsListingPage />} />
           <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/near-me" element={<NearMePage />} />
           <Route path="/institutions" element={<InstitutionsPage />} />
           <Route path="/c-suite" element={<CSuitePage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -75,7 +80,10 @@ export function App() {
           <Route path="/admin-access" element={<AdminAccessPage />} />
           <Route path="/admin/documents" element={<AdminDocumentsPage />} />
           <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+          <Route path="/admin/testimonials" element={<AdminTestimonialsPage />} />
         </Routes>
+        <LocationPrompt />
+        <TestimonialPopup />
       </AuthProvider>
     </BrowserRouter>
   );

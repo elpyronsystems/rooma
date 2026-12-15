@@ -42,6 +42,14 @@ const searchListingsSchema = z.object({
   maxPrice: z.coerce.number().nonnegative().optional(),
   universityId: z.string().uuid().optional(),
   search: z.string().max(200).optional(),
+  // "Near me": both lat and lng are needed together. Results come back
+  // nearest first with a distanceKm on each listing.
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  radiusKm: z.coerce.number().positive().max(200).optional(),
+}).refine((q) => (q.lat === undefined) === (q.lng === undefined), {
+  message: "lat and lng must be given together",
+  path: ["lat"],
 });
 
 const updateListingSchema = z.object({
@@ -51,6 +59,8 @@ const updateListingSchema = z.object({
   currency: z.string().length(3).optional(),
   priceNegotiable: z.boolean().optional(),
   address: z.string().max(300).optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
   status: z.enum(["draft", "pending_review", "active", "inactive", "archived"]).optional(),
   hostelDetails: z.object({
     universityId: z.string().uuid().optional(),

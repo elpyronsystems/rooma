@@ -8,6 +8,7 @@ import "./Navbar.css";
 const NAV_LINKS = [
   { label: "Home", to: "/" },
   { label: "Explore", to: "/explore" },
+  { label: "Near Me", to: "/near-me" },
   { label: "Properties", to: "/properties" },
   { label: "Hotels", to: "/hotels" },
   { label: "Hostels", to: "/hostels" },

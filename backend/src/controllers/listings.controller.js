@@ -18,6 +18,16 @@ const OWNER_SELECT = {
 };
 
 
+const EARTH_RADIUS_KM = 6371;
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a));
+}
+
 /** Admins are always approved; providers need an admin's approval first. */
 async function isApprovedProvider(user) {
   if (user.role === "admin") return true;
@@ -97,7 +107,9 @@ async function searchListings(req, res, next) {
   try {
     // req.query has already been validated and type-coerced by the
     // searchListingsSchema middleware (e.g. minPrice is a real number, not a string).
-    const { type, minPrice, maxPrice, universityId, search } = req.query;
+    const { type, minPrice, maxPrice, universityId, search, lat, lng } = req.query;
+    const nearMe = lat !== undefined && lng !== undefined;
+    const radiusKm = req.query.radiusKm ?? 25;
 
     const where = {
       status: "active",
@@ -112,20 +124,43 @@ async function searchListings(req, res, next) {
         : {}),
       ...(search ? { title: { contains: search, mode: "insensitive" } } : {}),
       ...(universityId ? { hostelDetails: { universityId } } : {}),
+      ...(nearMe
+        ? {
+            // Cheap bounding box first so the database does the narrowing;
+            // the exact distance is worked out below.
+            latitude: { gte: lat - radiusKm / 111, lte: lat + radiusKm / 111 },
+            longitude: {
+              gte: lng - radiusKm / (111 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01)),
+              lte: lng + radiusKm / (111 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01)),
+            },
+          }
+        : {}),
     };
 
     const listings = await prisma.listing.findMany({
       where,
       include: { media: { orderBy: [{ isCover: "desc" }, { displayOrder: "asc" }] }, hostelDetails: true, hotelDetails: true, rentalDetails: true, saleDetails: true, owner: OWNER_SELECT },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: nearMe ? 300 : 50,
     });
+
+    let results = listings;
+    if (nearMe) {
+      results = listings
+        .map((l) => ({
+          ...l,
+          distanceKm: Math.round(haversineKm(lat, lng, Number(l.latitude), Number(l.longitude)) * 10) / 10,
+        }))
+        .filter((l) => l.distanceKm <= radiusKm)
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 50);
+    }
 
     // Media URLs are stored as bare S3 keys (see controllers/media.controller.js) —
     // sign them into temporary, directly-usable URLs before responding.
-    await attachSignedUrlsToListings(listings);
+    await attachSignedUrlsToListings(results);
 
-    res.json(listings);
+    res.json(results);
   } catch (err) {
     next(err);
   }
@@ -207,7 +242,7 @@ async function updateListing(req, res, next) {
     }
 
     const {
-      title, description, price, currency, priceNegotiable, address, status,
+      title, description, price, currency, priceNegotiable, address, latitude, longitude, status,
       hostelDetails, hotelDetails, rentalDetails, saleDetails,
     } = req.body;
 
@@ -220,6 +255,8 @@ async function updateListing(req, res, next) {
       ...(currency !== undefined && { currency }),
       ...(priceNegotiable !== undefined && { priceNegotiable }),
       ...(address !== undefined && { address }),
+      ...(latitude !== undefined && { latitude }),
+      ...(longitude !== undefined && { longitude }),
       // Owners can only toggle between active/inactive themselves — the
       // other statuses (draft, pending_review, archived) are reserved
       // for the admin moderation flow, so we ignore anything else here

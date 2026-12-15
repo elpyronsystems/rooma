@@ -82,6 +82,17 @@ model User {
   // Landlords, agents and hotel managers are reviewed by an admin before
   // their listings go public. Null = not approved yet.
   providerApprovedAt DateTime? @map("provider_approved_at")
+  // The weekly "tell us about Rooma" pop-up stays hidden until this moment.
+  testimonialSnoozedUntil DateTime? @map("testimonial_snoozed_until")
+  // Second sign-in step (normal accounts): an authenticator-app secret
+  // (encrypted), the last 30-second step accepted (stops code replay) and
+  // hashed one-time recovery codes. Passkeys (fingerprint / face ID) live
+  // in WebauthnCredential.
+  totpSecretEnc    String?   @map("totp_secret_enc")
+  totpEnabledAt    DateTime? @map("totp_enabled_at")
+  totpLastStep     Int?      @map("totp_last_step")
+  mfaRecoveryHashes String[] @default([]) @map("mfa_recovery_hashes")
+  passkeys         WebauthnCredential[]
   isSuspended      Boolean   @default(false) @map("is_suspended")
   profilePhotoUrl  String?   @map("profile_photo_url")
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -120,6 +131,7 @@ model User {
   smsVerifications SmsVerification[]
   sessions         Session[]
   passwordResets   PasswordResetToken[]
+  testimonials     Testimonial[]
 
   // Account lockout after repeated wrong passwords, and the moment the
   // password last changed (used to explain forced logouts).
@@ -460,4 +472,40 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+// What real users say about Rooma. Nothing is shown publicly until an admin
+// approves it.
+model Testimonial {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quote      String
+  rating     Int
+  status     String    @default("pending") // pending | approved | rejected
+  reviewedBy String?   @map("reviewed_by")
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("testimonials")
+}
+
+// A fingerprint / face ID / device-PIN passkey a user registered on a device.
+model WebauthnCredential {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  credentialId String    @unique @map("credential_id")
+  publicKey    String    @map("public_key")
+  counter      Int       @default(0)
+  transports   String?
+  deviceName   String    @default("This device") @map("device_name")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastUsedAt   DateTime? @map("last_used_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
 }

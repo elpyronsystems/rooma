@@ -1,73 +1,65 @@
 import { useEffect, useState } from "react";
+import { getPublicTestimonials, type PublicTestimonial } from "../api/testimonials";
 import "./TestimonialCarousel.css";
 
-interface Testimonial {
-  quote: string;
-  author: string;
-  role: string;
-}
+const AUTO_ADVANCE_MS = 7000;
 
-// Placeholder testimonials — swap these for real customer quotes once
-// you have some. Kept in the same illustrative spirit as the original
-// brand reference design.
-const TESTIMONIALS: Testimonial[] = [
-  {
-    quote:
-      "Rooma made it so easy to find a safe and comfortable place during my studies in Accra.",
-    author: "Ama Serwaa",
-    role: "Student, University of Ghana",
-  },
-  {
-    quote:
-      "As a landlord, I finally have one place to list my units and actually see who's interested — no more juggling WhatsApp groups.",
-    author: "Kwabena Owusu",
-    role: "Landlord, East Legon",
-  },
-  {
-    quote:
-      "Booking a room for a work trip took minutes instead of the usual back-and-forth with agents.",
-    author: "Efua Mensah",
-    role: "Business Traveller",
-  },
-];
-
-const AUTO_ADVANCE_MS = 6000;
-
+/**
+ * Real, admin-approved testimonials only. With none yet, nothing is shown:
+ * no placeholders, no invented quotes.
+ */
 export function TestimonialCarousel() {
+  const [items, setItems] = useState<PublicTestimonial[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, AUTO_ADVANCE_MS);
-    return () => clearInterval(timer);
+    let cancelled = false;
+    getPublicTestimonials()
+      .then((rows) => {
+        if (!cancelled) setItems(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const active = TESTIMONIALS[activeIndex];
+  useEffect(() => {
+    if (items.length < 2) return;
+    const timer = setInterval(() => setActiveIndex((prev) => (prev + 1) % items.length), AUTO_ADVANCE_MS);
+    return () => clearInterval(timer);
+  }, [items.length]);
+
+  if (items.length === 0) return null;
+  const active = items[Math.min(activeIndex, items.length - 1)];
 
   return (
     <div className="testimonial-card">
-      <h3>Trusted by Thousands</h3>
+      <h3>What people say about Rooma</h3>
 
-      <div key={activeIndex} className="testimonial-card__slide">
-        <p className="testimonial-card__quote">"{active.quote}"</p>
-        <p className="testimonial-card__author">— {active.author}</p>
+      <div key={active.id} className="testimonial-card__slide" aria-live="polite">
+        <p className="testimonial-card__stars" aria-label={`${active.rating} out of 5 stars`}>
+          {"★".repeat(active.rating)}
+          <span>{"★".repeat(5 - active.rating)}</span>
+        </p>
+        <p className="testimonial-card__quote">“{active.quote}”</p>
+        <p className="testimonial-card__author">{active.author}</p>
         <p className="testimonial-card__role">{active.role}</p>
       </div>
 
-      <div className="testimonial-card__dots">
-        {TESTIMONIALS.map((_, index) => (
-          <button
-            key={index}
-            type="button"
-            className={`testimonial-card__dot${
-              index === activeIndex ? " testimonial-card__dot--active" : ""
-            }`}
-            onClick={() => setActiveIndex(index)}
-            aria-label={`Show testimonial ${index + 1}`}
-          />
-        ))}
-      </div>
+      {items.length > 1 && (
+        <div className="testimonial-card__dots">
+          {items.map((t, index) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`testimonial-card__dot${index === activeIndex ? " testimonial-card__dot--active" : ""}`}
+              onClick={() => setActiveIndex(index)}
+              aria-label={`Show testimonial ${index + 1}`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

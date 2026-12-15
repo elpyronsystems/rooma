@@ -19,6 +19,7 @@ const {
   newOpaqueToken,
   publicUser,
 } = require("../utils/sessions");
+const { hasMfa, signMfaToken } = require("../utils/mfa");
 const { passwordWeakness } = require("../utils/passwordPolicy");
 const { deviceKeyFromUserAgent } = require("../utils/device");
 const { LOCKOUT, OTP, PASSWORD_RESET_TTL, BCRYPT_ROUNDS } = require("../config/security");
@@ -410,17 +411,34 @@ async function login(req, res, next) {
       return res.status(403).json({ error: "This account has been suspended. Contact support for help." });
     }
 
-    if (user.failedLoginCount || user.lockedUntil) {
-      await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null } });
+    // Accounts that turned on a second step stop here until they finish it.
+    // Admins get here only after the access-code gate; for them the second
+    // step is fingerprint / face ID only (no authenticator app).
+    const passkeyCount = await prisma.webauthnCredential.count({ where: { userId: user.id } });
+    const isAdmin = user.role === "admin";
+    if (hasMfa({ ...user, totpEnabledAt: isAdmin ? null : user.totpEnabledAt }, passkeyCount)) {
+      return res.json({
+        mfaRequired: true,
+        mfaToken: signMfaToken(user.id),
+        methods: { passkey: passkeyCount > 0, authenticatorApp: !isAdmin && Boolean(user.totpEnabledAt) },
+      });
     }
 
-    const issued = await createSession(user, req);
-    await audit(user, "auth.login", req, { sessionId: issued.session.id });
-    notifyIfNewDevice(user, issued, req);
-    sendSession(req, res, { user, ...issued });
+    await completeLogin(user, req, res);
   } catch (err) {
     next(err);
   }
+}
+
+/** Final step of a sign-in, once every required check has passed. */
+async function completeLogin(user, req, res) {
+  if (user.failedLoginCount || user.lockedUntil) {
+    await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null } });
+  }
+  const issued = await createSession(user, req);
+  await audit(user, "auth.login", req, { sessionId: issued.session.id });
+  notifyIfNewDevice(user, issued, req);
+  sendSession(req, res, { user, ...issued });
 }
 
 /**
@@ -796,6 +814,8 @@ module.exports = {
   signup,
   adminSignup,
   adminGate,
+  completeLogin,
+  audit,
   resendCode,
   adminLogin,
   verifyOtp,

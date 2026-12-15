@@ -1,0 +1,67 @@
+.lmap {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.lmap--empty { background: var(--color-bg-tint); }
+.lmap h3 { font-size: 1.15rem; margin: 0; }
+.lmap__head p, .lmap--empty p { color: var(--color-ink-muted); margin-top: 0.35rem; }
+.lmap__note { font-size: 0.9rem; }
+
+.lmap__controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+.lmap__btn {
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s var(--ease-elegant), border-color 0.2s var(--ease-elegant), transform 0.2s var(--ease-elegant);
+}
+.lmap__btn:hover:not(:disabled) { border-color: var(--color-primary); transform: translateY(-1px); }
+.lmap__btn:focus-visible, .lmap__mode:focus-visible { outline: 3px solid var(--color-primary-light); outline-offset: 2px; }
+.lmap__btn:disabled { opacity: 0.6; cursor: progress; }
+.lmap__btn--primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.lmap__btn--primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+.lmap__btn--on { background: var(--color-bg-tint); border-color: var(--color-primary); color: var(--color-primary); }
+
+.lmap__canvas-wrap { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--color-line); }
+.lmap__canvas { height: 380px; width: 100%; background: var(--color-bg-tint); }
+.lmap__canvas--pick { cursor: crosshair; }
+
+.lmap-pin span {
+  display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 4px 10px rgba(15, 30, 61, 0.35);
+}
+.lmap-pin--dest span { background: var(--color-primary); }
+.lmap-pin--me span { background: var(--color-navy); border-radius: 50%; transform: none; width: 18px; height: 18px; margin: 5px; }
+
+.lmap__modes { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+.lmap__mode {
+  padding: 0.5rem 1rem; border-radius: var(--radius-pill); border: 1px solid var(--color-line);
+  background: var(--color-surface); font-size: 0.88rem; font-weight: 600; cursor: pointer; color: var(--color-ink-muted);
+}
+.lmap__mode--on { background: var(--color-navy); border-color: var(--color-navy); color: #fff; }
+
+.lmap__status { margin-top: 1rem; color: var(--color-ink-muted); }
+.lmap__error { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); background: var(--color-error-bg); color: var(--color-error); }
+
+.lmap__route { margin-top: 1rem; }
+.lmap__summary { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+.lmap__summary strong { font-family: var(--font-display); font-size: 1.6rem; color: var(--color-navy); }
+.lmap__summary span { color: var(--color-ink-muted); }
+.lmap__tip { margin-top: 0.5rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); background: var(--color-bg-tint); font-size: 0.92rem; }
+.lmap__steps { margin: 1rem 0 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+.lmap__steps li { padding-left: 0.25rem; }
+.lmap__steps li span { color: var(--color-ink); }
+.lmap__steps li em { margin-left: 0.5rem; font-style: normal; color: var(--color-ink-muted); font-size: 0.85rem; }
+
+@media (max-width: 640px) {
+  .lmap { padding: 1rem; }
+  .lmap__canvas { height: 300px; }
+  .lmap__btn { flex: 1 1 100%; text-align: center; }
+}

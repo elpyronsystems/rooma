@@ -3,6 +3,8 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { PasswordField } from "../components/PasswordField";
 import { OAuthButtons } from "../components/OAuthButtons";
+import { MfaStep } from "../components/MfaStep";
+import { isMfaChallenge, type MfaChallenge } from "../api/mfa";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/apiError";
 import { safeRedirect } from "../utils/safeRedirect";
@@ -23,6 +25,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -30,7 +33,11 @@ export function LoginPage() {
 
     setIsLoading(true);
     try {
-      await login(identifier.trim(), password);
+      const result = await login(identifier.trim(), password);
+      if (isMfaChallenge(result)) {
+        setChallenge(result);
+        return;
+      }
       navigate(redirectTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.extra?.code === "VERIFY_REQUIRED" && typeof err.extra.userId === "string") {
@@ -41,6 +48,24 @@ export function LoginPage() {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (challenge) {
+    return (
+      <AuthLayout>
+        <div className="auth-form">
+          <MfaStep
+            challenge={challenge}
+            onDone={() => navigate(redirectTo, { replace: true })}
+            onExpired={() => {
+              setChallenge(null);
+              setPassword("");
+              setFormError("Your sign-in timed out. Please log in again.");
+            }}
+          />
+        </div>
+      </AuthLayout>
+    );
   }
 
   return (

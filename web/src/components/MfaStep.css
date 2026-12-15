@@ -1,0 +1,9 @@
+.mfa-step { display: flex; flex-direction: column; gap: 1rem; }
+.mfa-step h2 { margin: 0; }
+.mfa-step__intro, .mfa-step__note { margin: 0; color: var(--color-ink-muted); font-size: 0.93rem; }
+.mfa-step__passkey { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.mfa-step__form { display: flex; flex-direction: column; gap: 0.9rem; }
+.mfa-step__or { text-align: center; margin: 0; color: var(--color-ink-muted); font-size: 0.85rem; }
+.mfa-step__link { background: none; border: 0; padding: 0; color: var(--color-primary); font: inherit; font-size: 0.9rem; cursor: pointer; text-align: left; }
+.mfa-step__link:hover { text-decoration: underline; }
+.mfa-step__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: 4px; }
